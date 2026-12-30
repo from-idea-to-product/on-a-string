@@ -7,6 +7,12 @@
 **v0.3 · 个人练习场试用版 · 2026-12-28**  
 目标是独自打完一筐球，自动切出每一杆，从起杆前到收杆后都保留，再和自己的好球对比动作。原片始终完整保留，识别错了也能找回。
 
+| 练习列表 | 这次练习 | 动作 | 对比 |
+|:---:|:---:|:---:|:---:|
+| <img src="docs/screenshots/zh-list.png" width="200" alt="练习列表"> | <img src="docs/screenshots/zh-practice.png" width="200" alt="这次练习"> | <img src="docs/screenshots/zh-motion.png" width="200" alt="动作"> | <img src="docs/screenshots/zh-compare.png" width="200" alt="对比"> |
+
+截图来自 iOS 模拟器，画面里是动画演示小人。
+
 ### 1　装到自己的 iPhone
 
 准备一台 Mac、支持手机当前系统的 Xcode（建议 16 或更高版本）、iOS 17 或更高版本的 iPhone 和数据线。首次签名时让 Mac 和手机联网。工程使用系统框架，直接打开即可。

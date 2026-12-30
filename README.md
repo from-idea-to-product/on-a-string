@@ -6,6 +6,12 @@ An iPhone app for practicing golf on your own. Film a bucket of balls, and it cu
 
 **v0.3 · personal trial version for the driving range · 2026-12-28**
 
+| All practices | One practice | Motion | Compare |
+|:---:|:---:|:---:|:---:|
+| <img src="docs/screenshots/en-list.png" width="200" alt="All practices"> | <img src="docs/screenshots/en-practice.png" width="200" alt="One practice"> | <img src="docs/screenshots/en-motion.png" width="200" alt="Motion"> | <img src="docs/screenshots/en-compare.png" width="200" alt="Compare"> |
+
+Screenshots are from the iOS simulator with an animated demo golfer.
+
 ## 1. Install on your iPhone
 
 You need a Mac, a version of Xcode that supports your iPhone's iOS (16 or later recommended), an iPhone with iOS 17 or later, and a cable. Both the Mac and the iPhone need internet access the first time you sign the app. The project only uses system frameworks, so there is nothing else to install.
