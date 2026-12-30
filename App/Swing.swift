@@ -1,0 +1,84 @@
+import CoreMedia
+import Foundation
+
+enum SwingState: String, Codable {
+    case kept, pending, ignored
+}
+
+enum CameraSide: String, Codable, CaseIterable {
+    case faceOn = "正面"
+    case downTheLine = "侧后方"
+
+    var title: String { tr(saved: rawValue) }
+}
+
+/// What the golfer tells the app before recording.
+struct PracticeSetup: Codable {
+    var side = CameraSide.faceOn
+    var leftHanded = false
+    /// Fractions of the frame, measured from the top left.
+    var ball: Point?
+}
+
+struct SwingPhases: Codable {
+    let address: Double
+    /// False when the hands never settled, so the start is a guess good enough only for cutting.
+    let addressIsClear: Bool
+    let top: Double
+    let impact: Double
+    let finish: Double
+}
+
+struct Swing: Identifiable, Codable {
+    let id: UUID
+    let impact: Double?
+    let autoStart: Double
+    let autoEnd: Double
+    var start: Double
+    var end: Double
+    var state: SwingState
+    let clues: [String]
+    /// The verdict spoken or tapped on the range. It never changes, `kind` can.
+    var called: ShotKind?
+    var kind: ShotKind?
+    let motion: SwingMotion?
+
+    init(impact: Double?, start: Double, end: Double, state: SwingState, clues: [String],
+         called: ShotKind? = nil, motion: SwingMotion? = nil) {
+        id = UUID()
+        self.impact = impact
+        autoStart = start
+        autoEnd = end
+        self.start = start
+        self.end = end
+        self.state = state
+        self.clues = clues
+        self.called = called
+        kind = called
+        self.motion = motion
+    }
+
+    var moment: Double { impact ?? end }
+
+    func covers(_ time: Double) -> Bool { start <= time && time <= end }
+
+    var range: CMTimeRange {
+        CMTimeRange(start: CMTime(seconds: start, preferredTimescale: 600),
+                    end: CMTime(seconds: max(start, end), preferredTimescale: 600))
+    }
+
+    /// Seconds around impact for which the video has both shots.
+    func window(with other: Swing, duration: Double) -> ClosedRange<Double>? {
+        guard let first = impact, let second = other.impact else { return nil }
+        let from = max(min(start - first, other.start - second), -first, -second)
+        let to = min(max(end - first, other.end - second), duration - first, duration - second)
+        return from < to ? from...to : nil
+    }
+
+    /// For a shot the golfer called or marked but the finder missed.
+    static func around(_ mark: Mark, duration: Double) -> Swing {
+        let range = mark.range(duration: duration)
+        return Swing(impact: nil, start: range.start.seconds, end: range.end.seconds, state: .kept,
+                     clues: ["按标记时间截取"], called: mark.kind)
+    }
+}

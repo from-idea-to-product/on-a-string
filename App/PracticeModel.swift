@@ -1,0 +1,266 @@
+import AVFoundation
+import Speech
+import SwiftUI
+
+enum Phase {
+    case setup, preparing, ready, starting, recording, finishing, analyzing, review, failed
+}
+
+struct ShareItem: Identifiable {
+    let id = UUID()
+    let url: URL
+}
+
+@MainActor final class PracticeModel: ObservableObject {
+    @Published var phase: Phase = .setup
+    @Published private(set) var rounds: [Round] = []
+    @Published private(set) var round: Round?
+    @Published var marks: [Mark] = []
+    @Published var swings: [Swing] = []
+    @Published var progress = 0.0
+    @Published var ball: Point?
+    @AppStorage("side") var side = CameraSide.faceOn
+    @AppStorage("leftHanded") var leftHanded = false
+    @Published var seconds = 0.0
+    @Published var listening = ""
+    @Published var notice = ""
+    @Published var exporting = false
+    @Published var problem: String?
+    @Published var share: ShareItem?
+    @AppStorage("confirmSound") var confirmSound = true
+    @Published var message = ""
+    let capture = Capture()
+    private let speaker = AVSpeechSynthesizer()
+    private var speechAllowed = false
+    private var analysis: Task<Void, Never>?
+    private var backgroundID: UIBackgroundTaskIdentifier = .invalid
+
+    init() {
+        capture.receive = { [weak self] event in
+            self?.update(event)
+        }
+        rounds = Round.all()
+    }
+
+    func prepare() async {
+        phase = .preparing
+        notice = ""
+        // The phone has probably moved since the last practice.
+        ball = nil
+        guard await AVCaptureDevice.requestAccess(for: .video) else {
+            update(.failed(tr("请在 iPhone 设置中允许留两杆访问相机。")))
+            return
+        }
+        let mic = await AVCaptureDevice.requestAccess(for: .audio)
+        let permission = await withCheckedContinuation { continuation in
+            SFSpeechRecognizer.requestAuthorization { continuation.resume(returning: $0) }
+        }
+        speechAllowed = mic && permission == .authorized
+        if !speechAllowed { notice = tr("麦克风或语音权限关闭，本次可手动标记。") }
+        capture.prepare(microphone: mic)
+    }
+
+    func leaveCamera() {
+        capture.stop()
+        showList(notice: "")
+    }
+
+    func start() {
+        guard phase == .ready else { return }
+        let round = Round()
+        self.round = round
+        seconds = 0
+        marks = []
+        swings = []
+        message = ""
+        phase = .starting
+        capture.begin(round, voice: speechAllowed,
+                      setup: PracticeSetup(side: side, leftHanded: leftHanded, ball: ball))
+    }
+
+    func interrupt() {
+        guard [.starting, .recording, .finishing].contains(phase) else { return }
+        if backgroundID == .invalid {
+            backgroundID = UIApplication.shared.beginBackgroundTask { [weak self] in
+                Task { @MainActor in self?.completeBackgroundTask() }
+            }
+        }
+        capture.end(reason: tr("应用离开前台，本次练习已结束。"))
+    }
+
+    private func completeBackgroundTask() {
+        if backgroundID != .invalid {
+            UIApplication.shared.endBackgroundTask(backgroundID)
+            backgroundID = .invalid
+        }
+    }
+
+    private func update(_ event: CaptureEvent) {
+        switch event {
+        case .ready: phase = .ready
+        case .started:
+            phase = .recording
+            UIApplication.shared.isIdleTimerDisabled = true
+        case .clock(let time):
+            seconds = time
+            if let last = marks.last, seconds - last.seconds > 4 { message = "" }
+        case .voice(let text): listening = text
+        case .marked(let mark):
+            marks.append(mark)
+            message = tr("已记 · \(mark.kind.title)")
+            if confirmSound {
+                let words = AVSpeechUtterance(string: mark.kind == .good ? tr("已记好") : tr("已记坏"))
+                words.voice = AVSpeechSynthesisVoice(language: Language.current == .chinese ? "zh-CN" : "en-US")
+                words.rate = 0.54
+                speaker.speak(words)
+            }
+        case .finishing:
+            phase = .finishing
+            speaker.stopSpeaking(at: .immediate)
+        case .finished(let reason):
+            UIApplication.shared.isIdleTimerDisabled = false
+            if let round, round.hasMovie {
+                open(round, notice: reason ?? "")
+            } else {
+                discardEmptyRound()
+                showList(notice: reason ?? tr("本次录像未完成。"))
+            }
+            completeBackgroundTask()
+        case .failed(let reason):
+            UIApplication.shared.isIdleTimerDisabled = false
+            discardEmptyRound()
+            showList(notice: reason)
+            phase = .failed
+            completeBackgroundTask()
+        }
+    }
+
+    /// A recording that never got a frame leaves only its setup behind.
+    private func discardEmptyRound() {
+        if let round, !round.hasMovie { try? round.delete() }
+    }
+
+    private func showList(notice: String) {
+        round = nil
+        marks = []
+        swings = []
+        self.notice = notice
+        rounds = Round.all()
+        phase = .setup
+    }
+
+    func open(_ round: Round, notice: String = "") {
+        self.round = round
+        self.notice = notice
+        do { marks = try round.loadMarks() }
+        catch { self.notice = tr("标记文件不可读，可在原片中重新补标。") }
+        if let saved = try? round.loadSwings() {
+            swings = saved
+            phase = .review
+        } else {
+            analyze(round)
+        }
+    }
+
+    func close() { showList(notice: "") }
+
+    func rename(_ round: Round, to name: String) {
+        guard let index = rounds.firstIndex(of: round) else { return }
+        do { try rounds[index].rename(name) }
+        catch { notice = tr("改名失败。\(error.localizedDescription)") }
+    }
+
+    func delete(_ round: Round) {
+        do {
+            try round.delete()
+            rounds.removeAll { $0.id == round.id }
+        } catch { notice = tr("删除失败。\(error.localizedDescription)") }
+    }
+
+    private func analyze(_ round: Round) {
+        phase = .analyzing
+        progress = 0
+        UIApplication.shared.isIdleTimerDisabled = true
+        let analyzer = SwingAnalyzer(movie: round.movie,
+                                     setup: (try? round.loadSetup()) ?? PracticeSetup(),
+                                     marks: marks, sound: SoundTrack(url: round.sound),
+                                     livePoses: PoseLog.load(round.poses))
+        analysis = Task {
+            do {
+                swings = try await analyzer.run { done in
+                    Task { @MainActor in self.progress = done }
+                }
+                try round.save(swings)
+                if !swings.isEmpty, swings.allSatisfy({ $0.motion == nil }) {
+                    notice = tr("没有识别到人体动作，这次只按声音和球切分。下次请让全身入镜。")
+                }
+                phase = .review
+            } catch {
+                showList(notice: error is CancellationError ? "" : tr("分析没有完成，原片保留。\(error.localizedDescription)"))
+            }
+            UIApplication.shared.isIdleTimerDisabled = false
+        }
+    }
+
+    /// The practice stays in the list as not analysed, and starts over when it is opened again.
+    func postponeAnalysis() { analysis?.cancel() }
+
+    var kept: [Swing] { swings.filter { $0.state == .kept } }
+    var pending: [Swing] { swings.filter { $0.state == .pending } }
+
+    /// The nearest shot of the other kind, good on the left. Only shots with a known impact can be lined up.
+    func pair(for swing: Swing) -> (left: Swing, right: Swing)? {
+        guard let impact = swing.impact, swing.state == .kept else { return nil }
+        let other: ShotKind = swing.kind == .good ? .miss : .good
+        let match = kept.filter { $0.kind == other && $0.impact != nil && $0.id != swing.id }
+            .min { abs($0.moment - impact) < abs($1.moment - impact) }
+        return match.map { swing.kind == .good ? (swing, $0) : ($0, swing) }
+    }
+
+    var lastPair: (left: Swing, right: Swing)? {
+        kept.last { $0.kind == .miss && $0.impact != nil }.flatMap(pair)
+    }
+
+    func update(_ swing: Swing) {
+        replace(swings.map { $0.id == swing.id ? swing : $0 })
+    }
+
+    /// Brings back a swing that was set aside there, or cuts a new one.
+    func add(at time: Double, duration: Double) -> Swing {
+        // Ignored sounds without a swing cover this time too, and are not what the golfer means.
+        let removed = swings.filter { $0.state == .ignored && ($0.motion != nil || $0.impact == nil) && $0.covers(time) }
+        if var found = removed.min(by: { abs($0.moment - time) < abs($1.moment - time) }) {
+            found.state = .kept
+            update(found)
+            return found
+        }
+        var swing = Swing.around(Mark(.good, at: time), duration: duration)
+        swing.called = nil
+        swing.kind = nil
+        replace((swings + [swing]).sorted { $0.moment < $1.moment })
+        return swing
+    }
+
+    private func replace(_ updated: [Swing]) {
+        do {
+            try round?.save(updated)
+            swings = updated
+        } catch { problem = tr("更新失败。请检查可用空间。") }
+    }
+
+    func export(_ swings: [Swing], speed: Double = 1) async {
+        await export { try await CoachVideo.reel(swings, of: $0, speed: speed) }
+    }
+
+    func export(_ left: Swing, beside right: Swing, speed: Double = 1) async {
+        await export { try await CoachVideo.sideBySide(left, right, of: $0, speed: speed) }
+    }
+
+    private func export(_ make: (Round) async throws -> URL) async {
+        guard let round, !exporting else { return }
+        exporting = true
+        defer { exporting = false }
+        do { share = ShareItem(url: try await make(round)) }
+        catch { problem = tr("导出失败，原片保留。\(error.localizedDescription)") }
+    }
+}

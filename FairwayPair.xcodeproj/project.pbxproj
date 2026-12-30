@@ -1,0 +1,370 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		FEED0000000000000000003C /* Capture.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED00000000000000000028 /* Capture.swift */; };
+		FEED0000000000000000003D /* Commands.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED00000000000000000029 /* Commands.swift */; };
+		FEED0000000000000000003E /* Export.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0000000000000000002A /* Export.swift */; };
+		FEED0000000000000000003F /* FairwayPairApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0000000000000000002B /* FairwayPairApp.swift */; };
+		FEED00000000000000000040 /* Practice.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0000000000000000002C /* Practice.swift */; };
+		FEED00000000000000000041 /* PracticeModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED0000000000000000002D /* PracticeModel.swift */; };
+		FEED00000000000000000070 /* HandPath.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED00000000000000000050 /* HandPath.swift */; };
+		FEED00000000000000000071 /* Pose.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED00000000000000000051 /* Pose.swift */; };
+		FEED00000000000000000072 /* Review.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED00000000000000000052 /* Review.swift */; };
+		FEED00000000000000000073 /* Sound.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED00000000000000000053 /* Sound.swift */; };
+		FEED00000000000000000074 /* Swing.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED00000000000000000054 /* Swing.swift */; };
+		FEED00000000000000000075 /* SwingAnalyzer.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED00000000000000000055 /* SwingAnalyzer.swift */; };
+		FEED00000000000000000076 /* SwingDetail.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED00000000000000000056 /* SwingDetail.swift */; };
+		FEED00000000000000000077 /* SwingFinder.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED00000000000000000057 /* SwingFinder.swift */; };
+		FEED00000000000000000078 /* SwingMotion.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED00000000000000000058 /* SwingMotion.swift */; };
+		FEED00000000000000000081 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = FEED00000000000000000080 /* Assets.xcassets */; };
+		FEED000000000000000000A0 /* ClipPlayer.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED00000000000000000090 /* ClipPlayer.swift */; };
+		FEED000000000000000000A1 /* Timeline.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED00000000000000000091 /* Timeline.swift */; };
+		FEED000000000000000000A2 /* RoundList.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED00000000000000000092 /* RoundList.swift */; };
+		FEED000000000000000000A3 /* Original.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED00000000000000000093 /* Original.swift */; };
+		FEED000000000000000000A4 /* Compare.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED00000000000000000094 /* Compare.swift */; };
+		FEED000000000000000000C0 /* Language.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED000000000000000000B0 /* Language.swift */; };
+		FEED000000000000000000C1 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = FEED000000000000000000B1 /* Localizable.xcstrings */; };
+		FEED000000000000000000C2 /* InfoPlist.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = FEED000000000000000000B2 /* InfoPlist.xcstrings */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		FEED00000000000000000008 /* FairwayPair.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = FairwayPair.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		FEED00000000000000000009 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		FEED00000000000000000028 /* Capture.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Capture.swift; sourceTree = "<group>"; };
+		FEED00000000000000000029 /* Commands.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Commands.swift; sourceTree = "<group>"; };
+		FEED0000000000000000002A /* Export.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Export.swift; sourceTree = "<group>"; };
+		FEED0000000000000000002B /* FairwayPairApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FairwayPairApp.swift; sourceTree = "<group>"; };
+		FEED0000000000000000002C /* Practice.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Practice.swift; sourceTree = "<group>"; };
+		FEED0000000000000000002D /* PracticeModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PracticeModel.swift; sourceTree = "<group>"; };
+		FEED00000000000000000050 /* HandPath.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HandPath.swift; sourceTree = "<group>"; };
+		FEED00000000000000000051 /* Pose.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Pose.swift; sourceTree = "<group>"; };
+		FEED00000000000000000052 /* Review.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Review.swift; sourceTree = "<group>"; };
+		FEED00000000000000000053 /* Sound.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sound.swift; sourceTree = "<group>"; };
+		FEED00000000000000000054 /* Swing.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Swing.swift; sourceTree = "<group>"; };
+		FEED00000000000000000055 /* SwingAnalyzer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SwingAnalyzer.swift; sourceTree = "<group>"; };
+		FEED00000000000000000056 /* SwingDetail.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SwingDetail.swift; sourceTree = "<group>"; };
+		FEED00000000000000000057 /* SwingFinder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SwingFinder.swift; sourceTree = "<group>"; };
+		FEED00000000000000000058 /* SwingMotion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SwingMotion.swift; sourceTree = "<group>"; };
+		FEED00000000000000000080 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		FEED00000000000000000090 /* ClipPlayer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClipPlayer.swift; sourceTree = "<group>"; };
+		FEED00000000000000000091 /* Timeline.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Timeline.swift; sourceTree = "<group>"; };
+		FEED00000000000000000092 /* RoundList.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RoundList.swift; sourceTree = "<group>"; };
+		FEED00000000000000000093 /* Original.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Original.swift; sourceTree = "<group>"; };
+		FEED00000000000000000094 /* Compare.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Compare.swift; sourceTree = "<group>"; };
+		FEED000000000000000000B0 /* Language.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Language.swift; sourceTree = "<group>"; };
+		FEED000000000000000000B1 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
+		FEED000000000000000000B2 /* InfoPlist.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = InfoPlist.xcstrings; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		FEED0000000000000000000F /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		FEED00000000000000000003 = {
+			isa = PBXGroup;
+			children = (
+				FEED00000000000000000007 /* App */,
+				FEED00000000000000000004 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		FEED00000000000000000004 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				FEED00000000000000000008 /* FairwayPair.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		FEED00000000000000000007 /* App */ = {
+			isa = PBXGroup;
+			children = (
+				FEED00000000000000000028 /* Capture.swift */,
+				FEED00000000000000000029 /* Commands.swift */,
+				FEED0000000000000000002A /* Export.swift */,
+				FEED0000000000000000002B /* FairwayPairApp.swift */,
+				FEED0000000000000000002C /* Practice.swift */,
+				FEED0000000000000000002D /* PracticeModel.swift */,
+				FEED00000000000000000050 /* HandPath.swift */,
+				FEED00000000000000000051 /* Pose.swift */,
+				FEED00000000000000000052 /* Review.swift */,
+				FEED00000000000000000053 /* Sound.swift */,
+				FEED00000000000000000054 /* Swing.swift */,
+				FEED00000000000000000055 /* SwingAnalyzer.swift */,
+				FEED00000000000000000056 /* SwingDetail.swift */,
+				FEED000000000000000000B2 /* InfoPlist.xcstrings */,
+				FEED000000000000000000B1 /* Localizable.xcstrings */,
+				FEED000000000000000000B0 /* Language.swift */,
+				FEED00000000000000000094 /* Compare.swift */,
+				FEED00000000000000000093 /* Original.swift */,
+				FEED00000000000000000092 /* RoundList.swift */,
+				FEED00000000000000000091 /* Timeline.swift */,
+				FEED00000000000000000090 /* ClipPlayer.swift */,
+				FEED00000000000000000057 /* SwingFinder.swift */,
+				FEED00000000000000000058 /* SwingMotion.swift */,
+				FEED00000000000000000080 /* Assets.xcassets */,
+				FEED00000000000000000009 /* Info.plist */,
+			);
+			path = App;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		FEED00000000000000000005 /* FairwayPair */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = FEED00000000000000000006 /* Build configuration list for PBXNativeTarget "FairwayPair" */;
+			buildPhases = (
+				FEED0000000000000000000E /* Sources */,
+				FEED0000000000000000000F /* Frameworks */,
+				FEED00000000000000000010 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = FairwayPair;
+			productName = FairwayPair;
+			productReference = FEED00000000000000000008 /* FairwayPair.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		FEED00000000000000000001 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastSwiftUpdateCheck = 1600;
+				LastUpgradeCheck = 2730;
+			};
+			buildConfigurationList = FEED00000000000000000002 /* Build configuration list for PBXProject "FairwayPair" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = "zh-Hans";
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				"zh-Hans",
+				en,
+				Base,
+			);
+			mainGroup = FEED00000000000000000003;
+			productRefGroup = FEED00000000000000000004 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				FEED00000000000000000005 /* FairwayPair */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		FEED00000000000000000010 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				FEED00000000000000000081 /* Assets.xcassets in Resources */,
+				FEED000000000000000000C2 /* InfoPlist.xcstrings in Resources */,
+				FEED000000000000000000C1 /* Localizable.xcstrings in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		FEED0000000000000000000E /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				FEED0000000000000000003C /* Capture.swift in Sources */,
+				FEED0000000000000000003D /* Commands.swift in Sources */,
+				FEED0000000000000000003E /* Export.swift in Sources */,
+				FEED0000000000000000003F /* FairwayPairApp.swift in Sources */,
+				FEED00000000000000000040 /* Practice.swift in Sources */,
+				FEED00000000000000000041 /* PracticeModel.swift in Sources */,
+				FEED00000000000000000070 /* HandPath.swift in Sources */,
+				FEED00000000000000000071 /* Pose.swift in Sources */,
+				FEED00000000000000000072 /* Review.swift in Sources */,
+				FEED00000000000000000073 /* Sound.swift in Sources */,
+				FEED00000000000000000074 /* Swing.swift in Sources */,
+				FEED00000000000000000075 /* SwingAnalyzer.swift in Sources */,
+				FEED00000000000000000076 /* SwingDetail.swift in Sources */,
+				FEED000000000000000000C0 /* Language.swift in Sources */,
+				FEED000000000000000000A4 /* Compare.swift in Sources */,
+				FEED000000000000000000A3 /* Original.swift in Sources */,
+				FEED000000000000000000A2 /* RoundList.swift in Sources */,
+				FEED000000000000000000A1 /* Timeline.swift in Sources */,
+				FEED000000000000000000A0 /* ClipPlayer.swift in Sources */,
+				FEED00000000000000000077 /* SwingFinder.swift in Sources */,
+				FEED00000000000000000078 /* SwingMotion.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		FEED0000000000000000000A /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ANALYZER_LOCALIZABILITY_NONLOCALIZED = YES;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = iphoneos;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+		FEED0000000000000000000B /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ANALYZER_LOCALIZABILITY_NONLOCALIZED = YES;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				ONLY_ACTIVE_ARCH = NO;
+				SDKROOT = iphoneos;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "";
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+			};
+			name = Release;
+		};
+		FEED0000000000000000000C /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = JY5G57X9AD;
+				INFOPLIST_FILE = App/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = app.fairwaypair.range.a53d9071;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		FEED0000000000000000000D /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = JY5G57X9AD;
+				INFOPLIST_FILE = App/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = app.fairwaypair.range.a53d9071;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		FEED00000000000000000002 /* Build configuration list for PBXProject "FairwayPair" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				FEED0000000000000000000A /* Debug */,
+				FEED0000000000000000000B /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		FEED00000000000000000006 /* Build configuration list for PBXNativeTarget "FairwayPair" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				FEED0000000000000000000C /* Debug */,
+				FEED0000000000000000000D /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = FEED00000000000000000001 /* Project object */;
+}
