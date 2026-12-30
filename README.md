@@ -1,95 +1,102 @@
-# 留两杆 · On a String
-## iPhone MVP 规格与安装手册
+# On a String · 留两杆
 
-**v0.3 · 个人练习场试用版 · 2026-12-28**  
-目标是独自打完一筐球，自动切出每一杆，从起杆前到收杆后都保留，再和自己的好球对比动作。原片始终完整保留，识别错了也能找回。
+English | [简体中文](README.zh-CN.md)
 
-### 1　装到自己的 iPhone
+An iPhone app for practicing golf on your own. Film a bucket of balls, and it cuts out every shot for you, from just before the takeaway to just after the finish, so you can compare your misses with your own good shots. The full video is always kept, so a shot the app gets wrong can be recovered.
 
-准备一台 Mac、支持手机当前系统的 Xcode（建议 16 或更高版本）、iOS 17 或更高版本的 iPhone 和数据线。首次签名时让 Mac 和手机联网。工程使用系统框架，直接打开即可。
+**v0.3 · personal trial version for the driving range · 2026-12-28**
 
-1. 在 Mac 解压工程包，双击 **FairwayPair.xcodeproj**。若首次使用 Xcode，按提示完成 iOS 平台组件安装。
-2. 打开 **Xcode → Settings → Apple Accounts**，用个人 Apple 账户登录。有些版本标签叫 **Accounts**。
-3. 用线连接并解锁 iPhone，按提示点「信任」。在 Xcode 顶部选择这台 iPhone 作为运行设备。配对后，若手机提示开启开发者模式，进入 **设置 → 隐私与安全性 → 开发者模式**，开启、重启并确认。
-4. 点左侧蓝色工程图标，在 **TARGETS → FairwayPair → Signing & Capabilities** 下勾选 **Automatically manage signing**，在 **Team** 里选自己的 **Personal Team** 或已有开发团队。如果提示标识符已被注册，将 Bundle Identifier 改成个人唯一值，例如把末尾改成自己的随机字母数字。
-5. 按 **⌘R** 编译安装。若提示开发者不受信任，按设备提示在 **设置 → 通用 → VPN 与设备管理** 中信任自己的开发者身份。成功后在手机主屏幕找到「留两杆」（手机是英文时显示 On a String）。在 Xcode 停止调试，拔线后从手机主屏幕重新打开一次。
-6. 点「开始练习」，允许相机、麦克风、语音识别。默认用本机普通话识别。首次试用先在家跑通下方测试。
+## 1. Install on your iPhone
 
-免费 Personal Team 的签名描述文件有效期为 7 天。到期后连接同一台 Mac、使用相同的 Team 和 Bundle Identifier，再按 ⌘R。出发前一天先从主屏幕确认能启动。应用删除会移除其本地数据。
+You need a Mac, a version of Xcode that supports your iPhone's iOS (16 or later recommended), an iPhone with iOS 17 or later, and a cable. Both the Mac and the iPhone need internet access the first time you sign the app. The project only uses system frameworks, so there is nothing else to install.
 
-**构建验证状态**　已用 Xcode 27.3 编译通过，真机版和模拟器版都没有错误。练习列表、剪辑、对比、三种导出、中英文切换和旧练习迁移已在模拟器里逐项操作过。相机录制、点选球位、语音口令、分析耗时和真实练习场的识别准确率，仍待真机验收。
+1. Clone or download this repository on the Mac and double-click **FairwayPair.xcodeproj**. If this is your first time using Xcode, follow the prompts to install the iOS platform.
+2. Open **Xcode → Settings → Apple Accounts** (called **Accounts** in some versions) and sign in with your Apple Account.
+3. Connect and unlock the iPhone, tap **Trust** if asked, and choose it as the run destination at the top of Xcode. If the iPhone then asks for Developer Mode, turn it on in **Settings → Privacy & Security → Developer Mode**, restart, and confirm.
+4. Click the blue project icon on the left. Under **TARGETS → FairwayPair → Signing & Capabilities**, check **Automatically manage signing** and choose your own **Personal Team** or development team under **Team**. If the identifier is already registered, change the end of the Bundle Identifier to something unique to you.
+5. Press **⌘R** to build and install. If the developer is not trusted, trust yourself in **Settings → General → VPN & Device Management**. The app appears on the Home Screen as **On a String**, or **留两杆** if the iPhone is set to Chinese. Stop it in Xcode, unplug the cable, and open it once from the Home Screen.
+6. Tap **Start practice** and allow the camera, microphone, and speech recognition. Try the steps in the next section at home before going to the range.
 
-### 2　第一次试用
+With a free Personal Team, the app stops opening after 7 days. Connect to the same Mac and press ⌘R again with the same Team and Bundle Identifier. Check that it opens the day before you go to the range. Deleting the app deletes its local data.
 
-1. 点「开始练习」，手机竖放在 2–3 米外，全身和举杆最高点都要在画面里，尽量别拍到邻位。
-2. 选「正面」或「侧后方」、右手或左手，再**点一下画面里的球**。球位对准确率影响很大，每次练习都要重新点。
-3. 点「开始录制」，正常打 5–10 球，中间加一两次空挥。想评价就在击球后说 **“留好球”** 或 **“留坏球”**（英文界面说 “keep good” / “keep miss”），也可以不说。
-4. 点「结束练习」，保持应用在前台等待分析。
-5. 先回答排在最前面的「是你打的？」，再看「全部」的杆数和实际球数是否一致。
-6. 打开任意一杆，检查起杆到收杆是否完整。点「动作」看骨架是否贴合身体。
+**Build status:** builds without errors in Xcode 27.3 for both iPhone and the simulator. The practice list, trimming, comparison, all three exports, language switching, and moving over old practices were each tried in the simulator. Recording, marking the ball, voice commands, analysis time, and accuracy at a real range still need to be tested on an iPhone.
 
-### 3　功能规格
+## 2. First practice
 
-| 环节 | 行为 |
+1. Tap **Start practice**. Stand the phone upright 2–3 m away, with your whole body and the top of your swing in view. Try to keep the next bay out of the picture.
+2. Choose **Face-on** or **Behind**, choose **Right** or **Left** for your handedness, then **tap the ball in the picture**. This matters a lot for accuracy, and you need to do it for every practice.
+3. Tap **Record** and hit 5–10 balls as usual, with one or two practice swings in between. To judge a shot, say **“keep good”** or **“keep miss”** right after impact (**“留好球”** or **“留坏球”** when the app is in Chinese). This is optional.
+4. Tap **Finish** and keep the app on screen while it analyzes the video.
+5. Answer the **Your shot?** questions at the top first, then check that the number under **All** matches the balls you hit.
+6. Open any shot and check that it is complete from takeaway to finish. Tap **Motion** to see whether the skeleton follows your body.
+
+## 3. What it does
+
+| Part | Behavior |
 |---|---|
-| 练习列表 | 每次练习各自保存，新的在上。长按可改名、导出原片、删除。旧版的那次练习会自动搬进来 |
-| 录制 | 1080p，设备支持时 60 fps，静音。录制中显示计时、语音状态和好坏计数 |
-| 自动切杆 | 击球声和手部动作任一出现就列为候选，再结合动作、声音、球是否离开综合判断。拿不准的写着「是你打的？」 |
-| 起止 | 从起杆前约 1 秒到收杆后约 1 秒。看不清动作时取触球前 5 秒到后 4 秒。拖缩略图条两端可改，也可恢复自动起止 |
-| 看动作 | 点一下播放，按住画面左右拖就是逐帧，1× / 0.5× / 0.25× |
-| 当时判断 | 口令或按钮对应到之前 15 秒内最近的一杆，用话筒标出，之后改分类也不会变。找不到对应挥杆时，按口令前 10 秒到后 1 秒截取 |
-| 动作分析 | 四个关键瞬间的骨架，加上杆和下杆用时、节奏比、头部移动。正面另有髋部横移和前导臂角度，侧后方另有脊柱前倾和变化 |
-| 对比 | 一好一坏左右并排，触球对齐，一起慢放和逐帧，只写一条最明显的差别 |
-| 补漏 | 在「原片」里停到漏掉的地方，点「补上这一杆」 |
-| 导出 | 单杆（可慢放）、并排对比、全部连成一段，或完整原片。存到相册、「文件」或发送 |
-| 语言 | 首页地球图标切换中文和英文。第一次打开跟随手机语言 |
+| Practice list | Each practice is saved separately, newest first. Touch and hold to rename it, export the video, or delete it. A practice from an older version is moved in automatically |
+| Recording | 1080p, 60 fps where supported, no sound. Shows the time, the voice status, and the number of good shots and misses |
+| Finding shots | The sound of impact or a hand movement makes a candidate, which is then judged by motion, sound, and whether the ball left. Unsure ones ask **Your shot?** |
+| Start and end | From about 1 s before the takeaway to about 1 s after the finish. If the motion is hard to see, from 5 s before impact to 4 s after. Drag the ends of the thumbnail strip to change them, or go back to the automatic ones |
+| Watching a shot | Tap to play. Touch and drag left or right to go frame by frame. 1×, 0.5×, or 0.25× speed |
+| Your call at the time | A voice command or button marks the latest shot in the 15 s before it. It has a microphone icon and stays the same if you change the category later. With no matching swing, the clip runs from 10 s before the command to 1 s after |
+| Motion data | A skeleton at four key moments, plus backswing and downswing time, tempo, and head movement. Face-on adds hip sway and lead arm angle; Behind adds forward bend and how it changes |
+| Compare | A good shot and a miss side by side, lined up at impact, with shared slow motion and frame-by-frame. Only the clearest difference is written out |
+| Missed shots | Stop at the missed shot in **Full video** and tap **Add this shot** |
+| Export | One shot (slow motion available), a side-by-side comparison, all shots in one video, or the full video. Save to Photos or Files, or send it |
+| Language | Switch between English and Chinese with the globe icon on the first page. At first it follows the iPhone's language |
 
-**边界**　动作数据是单机位画面估算，只适合和自己同机位的挥杆比较，不评分，也不判断对错。上杆用时稳定偏短，正面约 0.1 秒，侧后方约 0.2 秒。骨架只在四个关键瞬间显示。不识别球路。
+**Limits:** motion data is estimated from one camera, so compare it only with your own swings from the same angle. The app gives no score and does not say what is right or wrong. Backswing time reads consistently short, by about 0.1 s face-on and 0.2 s from behind. The skeleton only shows at the four key moments. The app does not track ball flight.
 
-### 4　实现与异常处理
+## 4. How it works
 
-- **录制**　HEVC，约 8 Mbps，估计 30 分钟约 1.8 GB。可用空间低于 1 GB 时阻止开始，录制中低于 300 MB 时提前结束。
-- **声音**　只记录约每 5 毫秒的分频段强度，用来找击球时刻。不保存录音，也无法还原说话内容。
-- **动作**　录制时约每 0.1 秒记录一次人体关节。结束后先归并候选，看不准的快速扫一遍，确认有挥杆才在触球前后细看。背景里较小的人会被忽略。
-- **速度**　在 Mac 上，5 分钟的嘈杂练习从 190 秒降到 19 秒，30 分钟约 2 分钟。手机上的耗时待实测。导出受视频编码硬件限制，Mac 上约为实际时长的四分之一。
-- **自我校准**　先从把握最大的几杆学习当天的声画时间差、击球声和动作，再重新判断其余候选，并用更低的门槛重查异常长的空档。
-- **本地数据**　每次练习一个文件夹，在 `Application Support/Rounds/<日期-时间>/`，含原片、标记、声音强度、关节和切杆结果。排除备份，删除练习时一起删除。
-- **分析没有完成**　练习留在列表里，显示「等待分析」，点开后重新开始。
-- **待确认太多**　多半是没有点球位，或手和全身没有完整入镜。
-- **中断**　离开前台、锁屏或相机被占用会尝试结束并保存本次练习。
-- **语音**　端侧普通话识别。显示不可用时，用屏幕按钮或练完再标，不影响自动切杆。
+- **Recording:** HEVC at about 8 Mbps, or roughly 1.8 GB for 30 minutes. Recording will not start with less than 1 GB free, and stops early below 300 MB.
+- **Sound:** only the strength of a few frequency bands is stored, about every 5 ms, to find the moment of impact. No audio is saved, and speech cannot be recovered from it.
+- **Motion:** body joints are recorded about every 0.1 s while filming. Afterwards, candidates are merged, unclear ones get a quick scan, and only confirmed swings are studied closely around impact. Smaller people in the background are ignored.
+- **Speed:** on a Mac, a noisy 5-minute practice went from 190 s to 19 s, and 30 minutes takes about 2 minutes. Times on an iPhone have not been measured. Export is limited by the video encoder and takes about a quarter of the video's length on a Mac.
+- **Self-calibration:** the app first learns the day's delay between sound and picture, impact sound, and motion from the clearest shots. It then judges the other candidates again and searches unusually long gaps with a lower threshold.
+- **Local data:** each practice is a folder in `Application Support/Rounds/<date-time>/` with the video, marks, sound strength, joints, and shots. It is excluded from backups and removed when you delete the practice.
+- **Unfinished analysis:** the practice stays in the list as **not analysed yet**. Open it to start again.
+- **Too many shots to confirm:** usually the ball was not marked, or your hands and whole body were not fully in view.
+- **Interruptions:** if the app leaves the screen, the phone locks, or another app takes the camera, the app tries to finish and save the practice.
+- **Voice:** recognized on the phone. If it is unavailable, use the buttons or mark shots afterwards. Finding shots still works.
 
-### 5　带去练习场的验收表
+## 5. Range test sheet
 
-用纸笔记下实际球数和空挥次数。正面和侧后方分开记。
+Write down the real number of balls and practice swings on paper. Record face-on and behind separately.
 
-| 项目 | 目标 | 实测 |
+| Item | Goal | Result |
 |---|---|---|
-| 自动切出，含待确认 | 每 100 球漏切不超过 5 | ____ / ____ |
-| 误切进正式列表 | 每 100 段不超过 10 | ____ / ____ |
-| 起杆到收杆完整 | 切对的片段中至少 98% | ____ / ____ |
-| 当时判断对应到正确的一杆 | 全部 | ____ / ____ |
-| 骨架四个瞬间贴合身体 | 抽查 10 杆 | ____ / 10 |
-| 分析耗时 | 记录练习时长和等待时长 | ____ 分 / ____ 分 |
+| Shots found, including ones to confirm | At most 5 missed per 100 balls | ____ / ____ |
+| Wrong clips in the main list | At most 10 per 100 clips | ____ / ____ |
+| Complete from takeaway to finish | At least 98% of correct clips | ____ / ____ |
+| Calls matched to the right shot | All | ____ / ____ |
+| Skeleton follows the body at all four moments | Check 10 shots | ____ / 10 |
+| Analysis time | Note practice length and waiting time | ____ min / ____ min |
 
-### 6　源码索引和官方参考
+## 6. Source guide
 
-| 文件 | 职责 |
+The design spec is in [SPEC.md](SPEC.md) (Chinese). The Xcode project keeps its original name, FairwayPair.
+
+| File | Role |
 |---|---|
-| App/FairwayPairApp.swift | 启动、取景、球位、录制界面、通用按钮样式 |
-| App/RoundList.swift、Review.swift | 练习列表、这次练习 |
-| App/SwingDetail.swift、Original.swift、Compare.swift | 一杆、原片、对比 |
-| App/ClipPlayer.swift、Timeline.swift | 播放与逐帧、缩略图条与剪辑 |
-| App/Language.swift、*.xcstrings | 语言切换、中英文文字 |
-| App/PracticeModel.swift | 界面状态、权限、分析流程、练习的打开和删除 |
-| App/Capture.swift | 串行采集、视频写入、时钟和中断 |
-| App/Commands.swift | 本机识别、口令匹配、时间换算、重连 |
-| App/Sound.swift、Pose.swift | 声音强度与击球声、人体关节 |
-| App/SwingAnalyzer.swift | 整场分析流程、口令对应 |
-| App/SwingFinder.swift、HandPath.swift | 候选、综合判断、挥杆阶段与起止 |
-| App/SwingMotion.swift | 动作指标与自我对比 |
-| App/Swing.swift、Practice.swift | 数据模型、文件生命周期 |
-| App/Export.swift | 单杆、连片和并排对比的 MP4 输出 |
+| App/FairwayPairApp.swift | Launch, camera setup, ball position, recording screen, shared button styles |
+| App/RoundList.swift, Review.swift | Practice list, one practice |
+| App/SwingDetail.swift, Original.swift, Compare.swift | One shot, full video, comparison |
+| App/ClipPlayer.swift, Timeline.swift | Playback and frame stepping, thumbnail strip and trimming |
+| App/Language.swift, *.xcstrings | Language switching, Chinese and English text |
+| App/PracticeModel.swift | Screen state, permissions, analysis flow, opening and deleting practices |
+| App/Capture.swift | Serial capture, video writing, clock, and interruptions |
+| App/Commands.swift | On-device recognition, command matching, time conversion, reconnecting |
+| App/Sound.swift, Pose.swift | Sound strength and impact sound, body joints |
+| App/SwingAnalyzer.swift | Analysis of a whole practice, matching commands to shots |
+| App/SwingFinder.swift, HandPath.swift | Candidates, combined judgment, swing phases, start and end |
+| App/SwingMotion.swift | Motion measurements and comparison with your own swings |
+| App/Swing.swift, Practice.swift | Data models, file handling |
+| App/Export.swift | MP4 output for one shot, all shots, and side by side |
 
-[Apple 真机运行](https://developer.apple.com/documentation/xcode/running-your-app-on-simulated-or-physical-devices) · [开发者模式](https://developer.apple.com/documentation/xcode/enabling-developer-mode-on-a-device) · [个人团队签名期限](https://developer.apple.com/help/account/basics/about-your-developer-account/) · [端侧识别条件](https://developer.apple.com/documentation/speech/sfspeechrecognitionrequest/requiresondevicerecognition) · [相机示例](https://developer.apple.com/documentation/avfoundation/avcam-building-a-camera-app)
+Apple documentation: [running on a device](https://developer.apple.com/documentation/xcode/running-your-app-on-simulated-or-physical-devices) · [Developer Mode](https://developer.apple.com/documentation/xcode/enabling-developer-mode-on-a-device) · [Personal Team limits](https://developer.apple.com/help/account/basics/about-your-developer-account/) · [on-device recognition](https://developer.apple.com/documentation/speech/sfspeechrecognitionrequest/requiresondevicerecognition) · [camera sample](https://developer.apple.com/documentation/avfoundation/avcam-building-a-camera-app)
 
+## License
+
+[MIT](LICENSE)
