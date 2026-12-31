@@ -7,6 +7,7 @@ struct SwingAnalyzer {
     let marks: [Mark]
     let sound: SoundTrack?
     let livePoses: [Pose]
+    let liveBall: BallTrack?
 
     func run(progress: @escaping (Double) -> Void) async throws -> [Swing] {
         let asset = AVURLAsset(url: movie)
@@ -17,10 +18,17 @@ struct SwingAnalyzer {
 
         var poses = livePoses
         let covered = Double(poses.count) * 0.2 >= duration * 0.5
-        if !covered { poses = try scan(frames, duration: duration) { progress($0 * 0.5) } }
-        let base = covered ? 0 : 0.5
+        var ball = liveBall
+        let hits = sound?.hits(above: 7) ?? []
+        let base = covered && ball != nil ? 0 : 0.5
+        if base > 0 {
+            let spots = try ball == nil ? setup.ball.map { [$0] } ?? findBall(frames, duration: duration) : []
+            let seen = try scan(frames, poses: !covered, balls: spots, duration: duration) { progress($0 * base) }
+            if !covered { poses = seen.poses }
+            ball = ball ?? SwingFinder.likeliest(seen.balls, hits: hits)
+        }
 
-        let finder = SwingFinder(hits: sound?.hits(above: 7) ?? [], poses: poses, duration: duration)
+        let finder = SwingFinder(hits: hits, poses: poses, ball: ball, duration: duration)
         let places = finder.places(in: 0...duration)
         let looks = try await look(frames, at: places, poses: poses, duration: duration) { progress(base + (0.9 - base) * $0) }
 
@@ -41,17 +49,35 @@ struct SwingAnalyzer {
         return Self.attach(marks, to: swings, duration: duration)
     }
 
-    private func scan(_ frames: FrameReader, duration: Double, progress: (Double) -> Void) throws -> [Pose] {
+    private func findBall(_ frames: FrameReader, duration: Double) throws -> [Point] {
+        var finder = BallFinder()
+        for share in stride(from: 0.01, to: 1, by: 0.02) {
+            var added = false
+            try frames.read(from: duration * share, to: min(duration, duration * share + 0.05)) { image, _ in
+                if !added { finder.add(image) }
+                added = true
+            }
+        }
+        return finder.spots()
+    }
+
+    private func scan(_ frames: FrameReader, poses wanted: Bool, balls: [Point], duration: Double,
+                      progress: (Double) -> Void) throws -> (poses: [Pose], balls: [BallTrack]) {
         let detector = PoseDetector()
+        let gauges = balls.map(BallGauge.init)
         var poses: [Pose] = []
+        var samples = balls.map { _ in [BallSample]() }
         var next = 0.0
         try frames.read(from: 0, to: duration) { image, time in
+            for (i, gauge) in gauges.enumerated() {
+                if let sample = gauge.read(image, at: time) { samples[i].append(sample) }
+            }
             guard time >= next else { return }
             next = time + 0.1
-            poses.append(detector.detect(image, at: time))
+            if wanted { poses.append(detector.detect(image, at: time)) }
             progress(time / duration)
         }
-        return poses
+        return (poses, samples.map(BallTrack.init))
     }
 
     /// Looks at a few places at a time, since decoding and pose detection leave each other idle.
@@ -80,29 +106,24 @@ struct SwingAnalyzer {
         func read(around moment: Double, until follow: Double, every step: Double, closely reach: Double) throws -> SwingLook {
             let start = max(0, moment - 1.4), end = min(duration, moment + follow)
             let detector = PoseDetector(following: stance)
-            let watch = setup.ball.map(BallWatch.init)
             var close: [Pose] = []
-            var ball = BallTrace()
             var next = 0.0
-            try frames.read(from: start, to: max(end, min(duration, moment + 0.5))) { image, time in
-                if let patch = watch?.patch(in: image) { ball.patches.append((time, patch)) }
-                guard time <= end, time >= next || abs(time - moment) < reach else { return }
+            try frames.read(from: start, to: end) { image, time in
+                guard time >= next || abs(time - moment) < reach else { return }
                 next = time + step - 0.005
                 close.append(detector.detect(image, at: time))
             }
             let around = poses.filter { ($0.time > moment - 6 && $0.time < start) || ($0.time > end && $0.time < moment + 5) }
             let all = (around + close).sorted { $0.time < $1.time }
             let path = HandPath(all)
-            return SwingLook(path: path, phases: path?.phases(near: moment), poses: all, ball: ball)
+            let phases = path?.phases(near: moment)
+            let fits = !place.ballLeft || abs((phases?.impact ?? moment) - moment) < 0.35
+            return SwingLook(path: path, phases: fits ? phases : nil, poses: all)
         }
         var moment = place.time
-        if place.shape == nil {
+        if place.shape == nil, !place.ballLeft {
             let glimpse = try read(around: moment, until: 0.9, every: 1.0 / 15, closely: 0)
-            if let phases = glimpse.phases {
-                moment = phases.impact
-            } else if glimpse.ball.left(at: moment) == false {
-                return glimpse
-            }
+            if let phases = glimpse.phases { moment = phases.impact }
         }
         return try read(around: moment, until: 0.3, every: 1.0 / 30, closely: 0.12)
     }
@@ -175,23 +196,5 @@ struct FrameReader {
             }
         }
         if reader.status == .failed { throw reader.error ?? PracticeError(tr("原片读取中断。")) }
-    }
-}
-
-/// Cuts out the spot where the golfer said the ball is.
-struct BallWatch {
-    let ball: Point
-
-    func patch(in image: CVPixelBuffer) -> [UInt8]? {
-        CVPixelBufferLockBaseAddress(image, .readOnly)
-        defer { CVPixelBufferUnlockBaseAddress(image, .readOnly) }
-        guard let base = CVPixelBufferGetBaseAddressOfPlane(image, 0)?.assumingMemoryBound(to: UInt8.self) else { return nil }
-        let width = CVPixelBufferGetWidthOfPlane(image, 0), height = CVPixelBufferGetHeightOfPlane(image, 0)
-        let stride = CVPixelBufferGetBytesPerRowOfPlane(image, 0)
-        let reach = width / 25, x = Int(ball.x * Double(width)), y = Int(ball.y * Double(height))
-        guard x >= reach, x + reach < width, y >= reach, y + reach < height else { return nil }
-        return (y - reach..<y + reach).flatMap { row in
-            (x - reach..<x + reach).map { base[row * stride + $0] }
-        }
     }
 }

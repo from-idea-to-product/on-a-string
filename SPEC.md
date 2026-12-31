@@ -84,7 +84,7 @@
 | `marks.json` | 当时喊的或点的好坏 |
 | `swings.json` | 每一杆的起止、分类、当时判断、动作数据。没有这个文件就是「未分析」 |
 | `setup.json` | 机位、惯用手、球位 |
-| `sound.levels`、`poses.track` | 分析用的声音强度和关节 |
+| `sound.levels`、`poses.track`、`ball.track` | 分析用的声音强度、关节和球位的亮度变化。没点球位就没有 `ball.track`，分析时再从原片找球 |
 | `name.txt` | 自己起的名字，没改过就没有 |
 
 **旧练习迁移**：首次打开 v0.3 时，把 `CurrentRound` 整个改名移入 `Rounds`，日期取原片的录制时间。不复制、不重新分析，好坏和起止都保留。移动失败时旧目录原样留下，下次打开再试。

@@ -5,30 +5,6 @@ struct SwingLook {
     let path: HandPath?
     let phases: SwingPhases?
     let poses: [Pose]
-    let ball: BallTrace
-}
-
-/// Small grey pictures of the spot where the ball sits.
-struct BallTrace {
-    var patches: [(time: Double, pixels: [UInt8])] = []
-
-    /// true when something white vanished at impact, false when it stayed, nil when nothing white was there.
-    /// Looks only just after impact, before the feet turn or the next ball arrives.
-    func left(at impact: Double) -> Bool? {
-        guard let before = typical(from: impact - 0.9, to: impact - 0.15),
-              let after = typical(from: impact + 0.12, to: impact + 0.5) else { return nil }
-        let shade = before.sorted()[before.count / 2]
-        let white = before.indices.filter { before[$0] > max(130, shade + 40) }
-        let gone = white.filter { before[$0] - after[$0] > 35 }.count
-        if gone >= 10 { return true }
-        return white.count >= 10 && gone < 4 ? false : nil
-    }
-
-    private func typical(from start: Double, to end: Double) -> [Int]? {
-        let near = patches.filter { (start...end).contains($0.time) }
-        guard near.count >= 5 else { return nil }
-        return near[0].pixels.indices.map { i in near.map { Int($0.pixels[i]) }.sorted()[near.count / 2] }
-    }
 }
 
 /// Weighs sound, movement and the ball. The weights are starting values, to be tuned on real range video.
@@ -55,46 +31,75 @@ struct SwingFinder {
     let hits: [SoundHit]
     let poses: [Pose]
     let duration: Double
+    private let ball: BallTrack?
+    private let departures: [BallTrack.Departure]
+
+    init(hits: [SoundHit], poses: [Pose], ball: BallTrack?, duration: Double) {
+        self.hits = hits
+        self.poses = poses
+        self.ball = ball
+        self.duration = duration
+        departures = ball?.departures(heard: hits.map(\.time)) ?? []
+    }
+
+    /// The spot a ball left most often just as a hit was heard. Without two such hits, the first spot.
+    static func likeliest(_ balls: [BallTrack], hits: [SoundHit]) -> BallTrack? {
+        let counts = balls.map { ball in
+            ball.departures(heard: hits.map(\.time)).filter { gone in hits.contains { abs($0.time - gone.time) < 0.12 } }.count
+        }
+        guard let most = counts.max(), counts[0] < 2, most >= 2 else { return balls.first }
+        return balls[counts.firstIndex(of: most)!]
+    }
 
     // MARK: Where to look
 
-    /// Either signal alone is enough to be looked at. Only the video check afterwards can rule it out.
+    /// Any signal alone is enough to be looked at. Only the video check afterwards can rule it out.
     private func moments(in range: ClosedRange<Double>, sensitive: Bool = false) -> [Double] {
         let moves = movements(in: range, above: sensitive ? 2 : 3)
         let heard = hits.filter {
             range.contains($0.time) && $0.prominence >= (sensitive ? 7 : 12) && couldBeGolfer($0.time, sensitive)
         }.map(\.time)
-        return (heard + moves).sorted().reduce(into: []) { found, time in
-            if let last = found.last, time - last < 0.7 { return }
+        let left = departures.map(\.time).filter(range.contains)
+        let others = (heard + moves).filter { time in !left.contains { abs($0 - time) < 0.7 } }
+        return others.sorted().reduce(into: left) { found, time in
+            if let last = found.last, abs(time - last) < 0.7 { return }
             found.append(time)
-        }
+        }.sorted()
     }
 
     struct Place {
         let time: Double
         /// How much of a swing the live track already shows here. Nil when it cannot tell.
         let shape: Double?
+        /// The ball left at exactly this time, so other people moving nearby must not shift it.
+        var ballLeft = false
     }
 
     /// Moments around one swing become one place. Hands seen to be still need no closer look.
     func places(in range: ClosedRange<Double>, sensitive: Bool = false) -> [Place] {
-        let all = moments(in: range, sensitive: sensitive).compactMap { moment in
+        let all: [Place] = moments(in: range, sensitive: sensitive).compactMap { moment in
+            let ballLeft = departures.contains { $0.time == moment }
             let near = Array(poses(from: moment - 3.5, to: moment + 3))
             let hands = near.filter { $0.hands != nil && abs($0.time - moment) < 0.7 }
             guard hands.count >= 10, let path = HandPath(near), path.covers(moment - 0.7, moment + 0.7) else {
-                return Place(time: moment, shape: nil)
+                return Place(time: moment, shape: nil, ballLeft: ballLeft)
             }
-            if path.isStill(from: moment - 0.7, to: moment + 0.7) { return nil }
+            if path.isStill(from: moment - 0.7, to: moment + 0.7) {
+                // A club set down in front of the ball hides it too, but makes no sound.
+                let heard = hits.contains { abs($0.time - moment) < 0.12 }
+                return ballLeft && heard ? Place(time: moment, shape: nil, ballLeft: true) : nil
+            }
+            if ballLeft { return Place(time: moment, shape: nil, ballLeft: true) }
             // Ten pictures a second are too few to rule out a small chip.
             return path.phases(near: moment).map { Place(time: $0.impact, shape: path.shape($0)) } ?? Place(time: moment, shape: nil)
         }
         // Nobody hits two shots this close together, so sounds next to a seen swing belong to it or to others.
         let sure = all.filter { ($0.shape ?? 0) > 0.35 }
-        return all.filter { place in place.shape != nil || !sure.contains { abs($0.time - place.time) < 2.5 } }
+        return all.filter { place in place.shape != nil || place.ballLeft || !sure.contains { abs($0.time - place.time) < 2.5 } }
             .sorted { $0.time < $1.time }
             .reduce(into: []) { places, place in
                 guard let last = places.last, place.time - last.time < 0.5 else { return places.append(place) }
-                if (place.shape ?? 0) > (last.shape ?? 0) { places[places.count - 1] = place }
+                if !last.ballLeft, place.ballLeft || (place.shape ?? 0) > (last.shape ?? 0) { places[places.count - 1] = place }
             }
     }
 
@@ -137,8 +142,10 @@ struct SwingFinder {
 
     func judge(_ look: SwingLook, near moment: Double, habits: Habits? = nil, ballIsVisible: Bool = false) -> Verdict {
         let shape = look.phases.flatMap { phases in look.path.map { $0.shape(phases) } }
-        let expected = look.phases.map { $0.impact + (habits?.lag ?? 0) } ?? moment
-        let spread = habits?.spread ?? 0.12
+        let swung = look.phases.map { $0.impact + (habits?.lag ?? 0) } ?? moment
+        let gone = departures.filter { abs($0.time - swung) < 0.35 }.min { abs($0.time - swung) < abs($1.time - swung) }
+        let expected = gone?.time ?? swung
+        let spread = gone == nil ? habits?.spread ?? 0.12 : 0.06
         func match(_ hit: SoundHit) -> Double {
             let late = (hit.time - expected) / spread
             var fit = exp(-late * late / 2) * min(1, hit.prominence / 20)
@@ -153,7 +160,7 @@ struct SwingFinder {
         let sound = best.map(match) ?? 0
         let heard = sound > 0.25 ? best : nil
         let impact = heard?.time ?? expected
-        let left = look.ball.left(at: impact)
+        let left = gone != nil ? true : ball?.stays(at: impact) == true ? false : nil
 
         let still = shape == nil && look.path?.covers(moment - 0.7, moment + 0.7) == true
 
@@ -161,7 +168,7 @@ struct SwingFinder {
         if still { score -= 2 }
         // Habits come from swings that could be read, so this golfer's hands are normally in view.
         if !still, shape == nil, habits != nil, left != true { score -= 1.5 }
-        if left == true { score += 2.5 }
+        if left == true { score += 3.2 }
         if heard != nil, let habits, let path = look.path, let phases = look.phases {
             score += 0.8 * likeness(path.outline(around: phases.impact), habits.outline)
         }

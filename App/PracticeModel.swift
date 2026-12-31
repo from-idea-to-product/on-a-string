@@ -184,7 +184,8 @@ struct ShareItem: Identifiable {
         let analyzer = SwingAnalyzer(movie: round.movie,
                                      setup: (try? round.loadSetup()) ?? PracticeSetup(),
                                      marks: marks, sound: SoundTrack(url: round.sound),
-                                     livePoses: PoseLog.load(round.poses))
+                                     livePoses: PoseLog.load(round.poses),
+                                     liveBall: BallTrack(url: round.ball))
         analysis = Task {
             do {
                 swings = try await analyzer.run { done in

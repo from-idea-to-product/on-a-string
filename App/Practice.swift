@@ -66,6 +66,7 @@ struct Round: Identifiable, Hashable {
     var movie: URL { folder.appendingPathComponent("Practice.mov") }
     var sound: URL { folder.appendingPathComponent("sound.levels") }
     var poses: URL { folder.appendingPathComponent("poses.track") }
+    var ball: URL { folder.appendingPathComponent("ball.track") }
     var shared: URL { folder.appendingPathComponent("On a String.mp4") }
     private var journal: URL { folder.appendingPathComponent("marks.json") }
     private var setup: URL { folder.appendingPathComponent("setup.json") }

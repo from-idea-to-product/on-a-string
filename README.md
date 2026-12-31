@@ -26,8 +26,8 @@ Works face-on or from behind, right- or left-handed, in English or Chinese.
 
 ## How it works
 
-1. **Find:** the sound of impact or a hand movement marks a possible shot.
-2. **Check:** motion, sound, and whether the ball left decide if it was real, to screen out practice swings.
+1. **Find:** the ball leaving its spot, the sound of impact, or a hand movement marks a possible shot.
+2. **Check:** the ball must sit still, then stay gone. Together with motion and sound, that decides if it was real, to screen out practice swings.
 3. **Learn:** the clearest shots of the day tune the app, which then checks the unsure ones and long gaps again.
 4. **Cut:** each clip runs from about 1 second before the takeaway to 1 second after the finish.
 
@@ -43,7 +43,7 @@ You need a Mac with Xcode, and an iPhone with iOS 17 or later.
 
 With a free Apple account, the app stops opening after 7 days. Press ⌘R again to renew it.
 
-**At the range:** stand the phone upright 2–3 m away with your whole body in view, then **tap the ball on the screen** before recording. That helps accuracy the most.
+**At the range:** stand the phone upright 2–3 m away with your whole body in view, then **tap the ball on the screen** before recording. Without a tap the app looks for the ball itself, but the analysis takes longer.
 
 ## Status
 

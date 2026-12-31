@@ -29,6 +29,7 @@ final class Capture: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate,
     private var marked: [Mark] = []
     private var sound: SoundMeter?
     private var poses: PoseLog?
+    private var ball: BallLog?
     private var finishing = false
     private var observers: [NSObjectProtocol] = []
     var receive: (CaptureEvent) -> Void = { _ in }
@@ -152,6 +153,7 @@ final class Capture: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate,
                 try round.save(setup)
                 self.sound = self.hasAudio ? try SoundMeter(url: round.sound) : nil
                 self.poses = try PoseLog(url: round.poses)
+                self.ball = try setup.ball.map { try BallLog(url: round.ball, ball: $0) }
                 guard writer.startWriting() else { throw writer.error ?? PracticeError(tr("录像无法启动。")) }
                 self.track = input
                 self.writer = writer
@@ -205,6 +207,7 @@ final class Capture: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate,
         guard let origin, track.append(sampleBuffer) else { finish(tr("写入画面失败。")); return }
         let seconds = CMTimeSubtract(pts, origin).seconds
         poses?.offer(sampleBuffer, at: seconds)
+        if let image = CMSampleBufferGetImageBuffer(sampleBuffer) { ball?.offer(image, at: seconds) }
         let updated = Int(seconds) > Int(elapsed)
         elapsed = seconds
         if updated {
@@ -243,6 +246,7 @@ final class Capture: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate,
         track = nil
         sound = nil
         poses = nil
+        ball = nil
         stopSession()
         guard origin != nil, writer.status == .writing else {
             if writer.status == .writing { writer.cancelWriting() }
