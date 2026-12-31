@@ -23,6 +23,7 @@ final class Capture: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate,
     private var hasAudio = false
     private var writer: AVAssetWriter?
     private var track: AVAssetWriterInput?
+    private var audioTrack: AVAssetWriterInput?
     private var origin: CMTime?
     private var elapsed = 0.0
     private var round: Round?
@@ -149,6 +150,7 @@ final class Capture: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate,
                 input.expectsMediaDataInRealTime = true
                 guard writer.canAdd(input) else { throw PracticeError(tr("视频编码器不可用。")) }
                 writer.add(input)
+                let audioInput = self.hasAudio ? self.addAudio(to: writer) : nil
                 try round.save([Mark]())
                 try round.save(setup)
                 self.sound = self.hasAudio ? try SoundMeter(url: round.sound) : nil
@@ -156,6 +158,7 @@ final class Capture: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate,
                 self.ball = try setup.ball.map { try BallLog(url: round.ball, ball: $0) }
                 guard writer.startWriting() else { throw writer.error ?? PracticeError(tr("录像无法启动。")) }
                 self.track = input
+                self.audioTrack = audioInput
                 self.writer = writer
                 self.round = round
                 self.marked = []
@@ -167,6 +170,16 @@ final class Capture: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate,
                 self.send(.failed(error.localizedDescription))
             }
         }
+    }
+
+    /// Without it the practice is still worth recording, only silent.
+    private func addAudio(to writer: AVAssetWriter) -> AVAssetWriterInput? {
+        guard let settings = audio.recommendedAudioSettingsForAssetWriter(writingTo: .mov) else { return nil }
+        let input = AVAssetWriterInput(mediaType: .audio, outputSettings: settings)
+        input.expectsMediaDataInRealTime = true
+        guard writer.canAdd(input) else { return nil }
+        writer.add(input)
+        return input
     }
 
     func manual(_ kind: ShotKind) {
@@ -195,6 +208,7 @@ final class Capture: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate,
                 let seconds = CMTimeSubtract(pts, origin).seconds
                 commands.receive(sampleBuffer, at: seconds)
                 sound?.append(sampleBuffer, at: seconds)
+                if let audioTrack, audioTrack.isReadyForMoreMediaData { audioTrack.append(sampleBuffer) }
             }
             return
         }
@@ -233,7 +247,9 @@ final class Capture: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate,
 
     private func stopSession() {
         if session.isRunning { session.stopRunning() }
-        if hasAudio { try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation) }
+        guard hasAudio else { return }
+        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+        AVAudioSession.playQuietly()
     }
 
     private func finish(_ reason: String?) {
@@ -244,6 +260,8 @@ final class Capture: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate,
         self.writer = nil
         track?.markAsFinished()
         track = nil
+        audioTrack?.markAsFinished()
+        audioTrack = nil
         sound = nil
         poses = nil
         ball = nil
@@ -261,4 +279,9 @@ final class Capture: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate,
             }
         }
     }
+}
+
+extension AVAudioSession {
+    /// Watching a practice obeys the silent switch and leaves the golfer's music on.
+    static func playQuietly() { try? sharedInstance().setCategory(.ambient) }
 }

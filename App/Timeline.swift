@@ -10,21 +10,23 @@ private extension AVAssetImageGenerator {
     }
 }
 
-/// One frame of the practice video, filling whatever space it is given.
+/// One frame of the practice video, with the golfer filling whatever space it is given.
 struct Still: View {
     let movie: URL
     let time: Double
+    let part: CGRect
     @State private var image: CGImage?
 
     var body: some View {
         Color.white.opacity(0.07)
             .overlay {
-                if let image { Image(decorative: image, scale: 1).resizable().scaledToFill() }
+                if let image {
+                    Closeup(part: part) { Image(decorative: image, scale: 1).resizable().scaledToFill() }
+                }
             }
-            .clipped()
             .contentShape(Rectangle())
             .task(id: time) {
-                let generator = AVAssetImageGenerator(movie, height: 640, tolerance: 0.02)
+                let generator = AVAssetImageGenerator(movie, height: 800, tolerance: 0.02)
                 image = try? await generator.image(at: CMTime(seconds: max(0, time), preferredTimescale: 600)).image
             }
     }

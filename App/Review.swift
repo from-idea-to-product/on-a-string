@@ -5,16 +5,29 @@ import UIKit
 enum Stop: Hashable {
     case shot(UUID)
     case original
-    case compare(left: UUID, right: UUID)
+    case compare(left: UUID, right: UUID, lesson: Metric? = nil)
+}
+
+private enum Filter: Hashable, CaseIterable {
+    case all, unrated, good, miss
+
+    func name(_ count: Int) -> String {
+        switch self {
+        case .all: return tr("全部 \(count)")
+        case .unrated: return tr("没分 \(count)")
+        case .good: return "\(ShotKind.good.title) \(count)"
+        case .miss: return "\(ShotKind.miss.title) \(count)"
+        }
+    }
 }
 
 struct Review: View {
     @ObservedObject var model: PracticeModel
     let round: Round
     @State private var path: [Stop] = []
-    @State private var only: ShotKind?
-    @State private var choosing = false
+    @State private var only = Filter.all
     @State private var length = 0.0
+    @State private var hasSound = false
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -24,153 +37,233 @@ struct Review: View {
                         switch stop {
                         case .shot(let id): SwingDetail(model: model, round: round, path: $path, id: id)
                         case .original: Original(model: model, round: round, path: $path)
-                        case .compare(let left, let right):
-                            Compare(model: model, round: round, left: left, right: right)
+                        case .compare(let left, let right, let lesson):
+                            Compare(model: model, round: round, left: left, right: right, lesson: lesson)
                         }
                     }
                     .background(ink).toolbar(.hidden, for: .navigationBar)
                 }
         }
+        .onAppear { if model.rating, let first = model.next() { path = [.shot(first.id)] } }
         .disabled(model.exporting)
         .sheet(item: $model.share) { SharePanel(url: $0.url) }
         .alert(model.problem ?? "", isPresented: $model.problem.isPresent) { Button(tr("好")) {} }
     }
 
-    private var shown: [Swing] {
-        guard let only else { return model.pending + model.kept }
-        return model.kept.filter { $0.kind == only }
+    private func swings(_ filter: Filter) -> [Swing] {
+        switch filter {
+        case .all: return model.pending + model.kept
+        case .unrated: return model.unrated
+        case .good: return model.kept.filter { $0.kind == .good }
+        case .miss: return model.kept.filter { $0.kind == .miss }
+        }
     }
 
     private var shots: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
-                header.padding(.horizontal, 16)
-                if !model.notice.isEmpty { Text(model.notice).font(.footnote).foregroundStyle(amber).padding(.horizontal, 20) }
-                filters.padding(.horizontal, 16)
-                if shown.isEmpty, only == nil {
-                    Text(tr("没有切到击球。打开右上角的原片，可以自己补上。")).foregroundStyle(.secondary).padding(.horizontal, 20)
-                }
-                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 3), count: 3), spacing: 3) {
-                    ForEach(shown) { swing in
-                        Button { path.append(.shot(swing.id)) } label: { cell(swing) }.buttonStyle(.plain)
+        VStack(spacing: 0) {
+            header.padding(.horizontal, 16).padding(.bottom, 8)
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    if !model.notice.isEmpty { Text(model.notice).font(.footnote).foregroundStyle(amber).padding(.horizontal, 4) }
+                    if let pair = model.typicalPair {
+                        let notes = MotionReview.goodAgainstMiss(model.swings)
+                        Button {
+                            path.append(.compare(left: pair.left.id, right: pair.right.id, lesson: notes.first(where: \.stands)?.metric))
+                        } label: {
+                            Lesson(movie: round.movie, part: model.focus.body, pair: pair, notes: notes)
+                        }.buttonStyle(.plain)
                     }
-                }
-                GoodAgainstMiss(notes: MotionReview.goodAgainstMiss(model.swings)).padding(.horizontal, 20)
+                    if model.pending.isEmpty, model.kept.isEmpty {
+                        Text(tr("没有切到击球。打开右上角菜单里的原片，可以自己补上。")).foregroundStyle(.secondary)
+                    } else {
+                        filters
+                    }
+                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 3), spacing: 8) {
+                        ForEach(swings(only)) { swing in
+                            Button { path.append(.shot(swing.id)) } label: { cell(swing) }.buttonStyle(.plain)
+                        }
+                    }
+                }.padding(.horizontal, 16).padding(.vertical, 8)
             }
-            .padding(.top, 8).padding(.bottom, 100)
         }
-        .overlay(alignment: .bottom) { if !model.kept.isEmpty { share.padding(.bottom, 12) } }
-        .task { length = (try? await AVURLAsset(url: round.movie).load(.duration).seconds) ?? 0 }
+        .safeAreaInset(edge: .bottom, spacing: 0) { if !model.kept.isEmpty || !model.pending.isEmpty { MainBar { mainButton } } }
+        .task {
+            let movie = AVURLAsset(url: round.movie)
+            length = (try? await movie.load(.duration).seconds) ?? 0
+            hasSound = (try? await movie.loadTracks(withMediaType: .audio).isEmpty) == false
+        }
     }
 
     private var header: some View {
-        HStack(alignment: .bottom) {
-            VStack(alignment: .leading, spacing: 4) {
-                Button { model.close() } label: { Image(systemName: "chevron.left") }
-                    .buttonStyle(Tool()).accessibilityLabel(tr("返回练习列表"))
-                Spacer()
-                Text(round.title).font(.system(size: 34, weight: .bold)).minimumScaleFactor(0.6).lineLimit(2)
-                Text(round.when).foregroundStyle(.secondary)
-            }
-            Spacer()
-            Button { path.append(.original) } label: {
-                LoopingClip(movie: round.movie, range: model.kept.last?.range, still: path.isEmpty == false)
-                    .frame(width: 116, height: 206)
-                    .overlay(alignment: .bottom) {
-                        Text(tr("原片 \(clock(length))")).font(.footnote.weight(.semibold)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
-                            .frame(maxWidth: .infinity, minHeight: 30).background(ink.opacity(0.78), in: Capsule()).padding(8)
-                    }
-                    .clipShape(RoundedRectangle(cornerRadius: 20))
-            }
-            .buttonStyle(.plain).accessibilityLabel(tr("看完整原片"))
-        }.frame(height: 206)
+        HStack(spacing: 8) {
+            Button { model.close() } label: { Image(systemName: "chevron.left") }.accessibilityLabel(tr("返回练习列表"))
+            Text([round.title, model.kept.isEmpty ? nil : tr("\(model.kept.count) 杆")].compactMap { $0 }.joined(separator: " · "))
+                .font(.headline).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: .infinity)
+            Menu {
+                Button(tr("原片 \(clock(length))"), systemImage: "film") { path.append(.original) }
+                if !model.kept.isEmpty { Section(tr("分享")) { shareChoices } }
+            } label: {
+                if model.exporting { ProgressView() } else { Image(systemName: "ellipsis") }
+            }.menuStyle(.button).accessibilityLabel(tr("更多"))
+        }.buttonStyle(Tool())
     }
 
     private var filters: some View {
-        HStack(spacing: 8) {
-            Button(tr("全部 \(model.kept.count)")) { only = nil }.buttonStyle(Chip(on: only == nil, tint: .white))
-            ForEach(ShotKind.allCases, id: \.self) { kind in
-                Button("\(kind.title) \(model.kept.filter { $0.kind == kind }.count)") { only = kind }
-                    .buttonStyle(Chip(on: only == kind, tint: .white))
+        HStack(spacing: 0) {
+            ForEach(Filter.allCases, id: \.self) { filter in
+                Button { only = filter } label: {
+                    Text(filter.name(filter == .all ? model.kept.count : swings(filter).count))
+                        .font(.subheadline.weight(.semibold)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
+                        .padding(.horizontal, 6).frame(maxWidth: .infinity, minHeight: 44)
+                        .background(only == filter ? .white : .clear, in: Capsule())
+                        .foregroundStyle(only == filter ? ink : .white)
+                        .contentShape(Capsule())
+                }.buttonStyle(.plain).accessibilityAddTraits(only == filter ? .isSelected : [])
             }
+        }.padding(4).background(Color.quiet, in: Capsule())
+    }
+
+    @ViewBuilder private var mainButton: some View {
+        if let next = model.next() {
+            Button(model.pending.isEmpty ? tr("继续分好坏，还剩 \(model.unrated.count) 杆") : tr("先确认 \(model.pending.count) 杆是不是你打的")) {
+                path.append(.shot(next.id))
+            }
+        } else {
+            Menu { shareChoices } label: {
+                Label(model.exporting ? tr("正在合成…") : tr("分享"), systemImage: "square.and.arrow.up")
+            }.menuStyle(.button)
         }
     }
 
-    private var share: some View {
-        Button { choosing = true } label: {
-            Label(model.exporting ? tr("正在合成…") : tr("分享"), systemImage: "square.and.arrow.up")
+    @ViewBuilder private var shareChoices: some View {
+        if let pair = model.typicalPair {
+            Button(tr("一好一坏，左右对比")) { Task { await model.export(pair.left, beside: pair.right) } }
         }
-        .buttonStyle(Primary()).frame(width: 180).clipShape(Capsule())
-        .confirmationDialog(tr("分享什么？"), isPresented: $choosing, titleVisibility: .visible) {
-            if let pair = model.lastPair {
-                Button(tr("一好一坏，左右对比")) { Task { await model.export(pair.left, beside: pair.right) } }
-            }
-            Button(tr("全部 \(model.kept.count) 杆，连成一段")) { Task { await model.export(model.kept) } }
-            Button(tr("取消"), role: .cancel) {}
-        }
+        Button(tr("全部 \(model.kept.count) 杆，连成一段")) { Task { await model.export(model.kept) } }
+        if hasSound { SoundToggle() }
     }
 
     private func cell(_ swing: Swing) -> some View {
-        Still(movie: round.movie, time: swing.motion?.phases.top ?? swing.moment)
-            .frame(height: 172)
+        let number = model.number(of: swing)
+        return Still(movie: round.movie, time: swing.motion?.phases.top ?? swing.moment, part: model.focus.body)
+            .frame(height: 132)
             .overlay {
                 if swing.state == .pending {
                     ink.opacity(0.62).overlay { Text(tr("是你打的？")).font(.callout.weight(.semibold)) }
                 }
             }
             .overlay(alignment: .bottomLeading) {
-                if let kind = swing.kind {
-                    Image(systemName: kind == .good ? "checkmark" : "xmark").font(.system(size: 12, weight: .heavy))
-                        .foregroundStyle(ink).frame(width: 24, height: 24).background(kind.tint, in: Circle()).padding(8)
+                if swing.state == .kept {
+                    Text("\(number)").font(.system(size: 16, weight: .heavy)).monospacedDigit()
+                        .foregroundStyle(swing.kind == nil ? .white : ink)
+                        .padding(.horizontal, 8).frame(minWidth: 32, minHeight: 32)
+                        .background(swing.kind?.tint ?? ink.opacity(0.82), in: Capsule()).padding(7)
                 }
             }
+            .clipShape(RoundedRectangle(cornerRadius: 18))
             .accessibilityElement()
             .accessibilityLabel(swing.state == .pending ? tr("待确认，\(clock(swing.moment))")
-                                : tr("\(clock(swing.moment)) 的一杆，\(swing.kind?.title ?? tr("未标好坏"))"))
+                                : tr("第 \(number) 杆，\(swing.kind?.title ?? tr("未标好坏"))"))
     }
 }
 
-/// A few seconds of the practice playing over and over, or one frame when motion is reduced.
-private struct LoopingClip: View {
+/// Holds the main button of a page below its list, so that it never covers anything.
+struct MainBar<Content: View>: View {
+    @ViewBuilder let button: Content
+    var body: some View {
+        button.buttonStyle(Primary()).padding(.horizontal, 16).padding(.top, 12).padding(.bottom, 8)
+            .frame(maxWidth: .infinity).background(ink)
+            .overlay(alignment: .top) { Color.quiet.frame(height: 1) }
+    }
+}
+
+/// What the misses do differently, with one of each kind at impact.
+private struct Lesson: View {
     let movie: URL
-    let range: CMTimeRange?
-    let still: Bool
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var player = AVQueuePlayer()
-    @State private var looper: AVPlayerLooper?
+    let part: CGRect
+    let pair: (left: Swing, right: Swing)
+    let notes: [MotionNote]
+
+    var body: some View {
+        VStack(spacing: 0) {
+            HStack(spacing: 2) {
+                picture(pair.left)
+                picture(pair.right)
+            }
+            HStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: 4) {
+                    if let note = notes.first(where: \.stands) {
+                        Text(note.headline).font(.title3.bold())
+                        Text(tr("\(note.metric.title)：好球 \(note.metric.text(note.usual))，坏球 \(note.metric.text(note.value))"))
+                            .font(.subheadline).foregroundStyle(.secondary)
+                    } else {
+                        Text(notes.isEmpty ? tr("看看好球和坏球") : tr("好球和坏球没有明显差别")).font(.title3.bold())
+                        if notes.isEmpty {
+                            Text(tr("好坏各满 3 杆，就告诉你差在哪")).font(.subheadline).foregroundStyle(.secondary)
+                        }
+                    }
+                }
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right").fontWeight(.bold)
+            }.padding(.horizontal, 18).padding(.vertical, 14)
+        }
+        .background(Color.quiet).clipShape(RoundedRectangle(cornerRadius: 26)).contentShape(Rectangle())
+    }
+
+    private func picture(_ swing: Swing) -> some View {
+        Still(movie: movie, time: swing.moment, part: part).frame(height: 180)
+            .overlay(alignment: .topLeading) {
+                if let kind = swing.kind {
+                    Text(kind.title).font(.footnote.bold()).foregroundStyle(ink)
+                        .padding(.horizontal, 12).padding(.vertical, 5).background(kind.tint, in: Capsule()).padding(10)
+                }
+            }
+    }
+}
+
+/// Whether exported videos keep the sound of the range.
+struct SoundToggle: View {
+    @AppStorage(PracticeModel.soundSetting) private var sound = true
+    var body: some View {
+        Toggle(tr("导出带现场声音"), systemImage: sound ? "speaker.wave.2" : "speaker.slash", isOn: $sound)
+            .menuActionDismissBehavior(.disabled)
+    }
+}
+
+/// A menu that is rebuilt only when its key changes. On a page that follows a playing video it would
+/// otherwise be rebuilt with every frame, and taps on it get lost.
+struct SteadyMenu<Content: View, Symbol: View>: View, Equatable {
+    let key: String
+    @ViewBuilder let content: () -> Content
+    @ViewBuilder let label: () -> Symbol
+
+    nonisolated static func == (a: Self, b: Self) -> Bool { a.key == b.key }
+
+    var body: some View { Menu(content: content, label: label).menuStyle(.button) }
+}
+
+/// Shares at once, or lets the golfer choose about the sound first where there is any.
+struct ShareMenu: View {
+    let what: String
+    let exporting: Bool
+    let hasSound: Bool
+    let share: () -> Void
 
     var body: some View {
         Group {
-            if reduceMotion || range == nil {
-                Still(movie: movie, time: range?.start.seconds ?? 0)
+            if hasSound {
+                SteadyMenu(key: "\(what) \(exporting)") {
+                    Button(tr("分享"), systemImage: "square.and.arrow.up", action: share)
+                    SoundToggle()
+                } label: { symbol }.equatable()
             } else {
-                PlayerSurface(player: player)
+                Button(action: share) { symbol }
             }
-        }
-        .task(id: range) {
-            guard let range, !reduceMotion else { return }
-            looper?.disableLooping()
-            looper = AVPlayerLooper(player: player, templateItem: AVPlayerItem(url: movie), timeRange: range)
-            if !still { player.play() }
-        }
-        .onChange(of: still) { if still { player.pause() } else if !reduceMotion { player.play() } }
-        .onDisappear { player.pause() }
+        }.buttonStyle(Tool())
     }
-}
 
-private struct GoodAgainstMiss: View {
-    let notes: [MotionNote]
-    var body: some View {
-        let clear = notes.filter(\.stands)
-        if !clear.isEmpty {
-            VStack(alignment: .leading, spacing: 8) {
-                Text(tr("坏球和好球差在哪")).font(.title2.bold())
-                ForEach(clear) { note in
-                    Text(tr("\(note.metric.title)：坏球 \(note.metric.text(note.value))，好球 \(note.metric.text(note.usual))"))
-                }
-                Text(tr("按你自己的标记取中位数比较。杆数少时只能当线索，不代表原因。")).font(.caption).foregroundStyle(.secondary)
-            }
-        }
+    @ViewBuilder private var symbol: some View {
+        if exporting { ProgressView() } else { Image(systemName: "square.and.arrow.up") }
     }
 }
 

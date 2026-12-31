@@ -84,16 +84,24 @@ struct Round: Identifiable, Hashable {
     }
 
     private var began: Date? { Self.stamp.date(from: id) }
-    private var day: String { began?.formatted(Self.format.month().day()) ?? id }
-    var title: String { name.isEmpty ? day : name }
+    /// The practices of one day share this.
+    var dayID: String { String(id.prefix(8)) }
+    private var hour: String { began?.formatted(Self.format.hour().minute()) ?? id }
+    var title: String { name.isEmpty ? [day, hour].joined(separator: " ") : name }
+    /// For places that already say which day it was.
+    var shortTitle: String { name.isEmpty ? hour : name }
 
-    /// What the title leaves out about when it was.
-    var when: String {
-        guard let began else { return "" }
+    /// "Yesterday" while that says enough, the date after that.
+    private var day: String { recent ?? date }
+    private var date: String { began?.formatted(Self.format.month().day()) ?? "" }
+    private var recent: String? {
+        guard let began else { return nil }
         let calendar = Calendar.current
-        let recent = calendar.isDateInToday(began) ? tr("今天") : calendar.isDateInYesterday(began) ? tr("昨天") : nil
-        guard name.isEmpty else { return recent ?? day }
-        return (recent ?? began.formatted(Self.format.weekday())) + " " + began.formatted(Self.format.hour().minute())
+        return calendar.isDateInToday(began) ? tr("今天") : calendar.isDateInYesterday(began) ? tr("昨天") : nil
+    }
+
+    var heading: String {
+        [recent, began?.formatted(Self.format.month().day().weekday())].compactMap { $0 }.joined(separator: " ")
     }
     var hasMovie: Bool { FileManager.default.fileExists(atPath: movie.path) }
     var size: Int { (try? FileManager.default.attributesOfItem(atPath: movie.path)[.size] as? Int) ?? 0 }
@@ -175,25 +183,5 @@ extension Round {
         var url = support
         url.removeAllCachedResourceValues()
         return try url.resourceValues(forKeys: [.volumeAvailableCapacityKey]).volumeAvailableCapacity
-    }
-}
-
-/// What the list shows about a practice.
-struct RoundDigest {
-    /// Nil until the practice has been analysed.
-    var count: Int?
-    /// Four moments of one swing.
-    var cover: [Double] = []
-}
-
-extension Round {
-    func digest() async -> RoundDigest {
-        guard let kept = try? loadSwings()?.filter({ $0.state == .kept }) else { return RoundDigest() }
-        let clear = kept.filter { $0.motion != nil }
-        guard let best = clear.last(where: { $0.kind == .good }) ?? clear.last ?? kept.last else {
-            return RoundDigest(count: 0)
-        }
-        let even = (0..<4).map { best.start + (best.end - best.start) * (Double($0) + 0.5) / 4 }
-        return RoundDigest(count: kept.count, cover: best.motion?.keyPoses.map(\.time) ?? even)
     }
 }

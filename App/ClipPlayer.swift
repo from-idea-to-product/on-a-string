@@ -6,6 +6,7 @@ import SwiftUI
 @MainActor final class ClipPlayer: ObservableObject {
     @Published private(set) var time = 0.0
     @Published private(set) var duration = 0.0
+    @Published private(set) var hasSound = false
     @Published private(set) var playing = false
     /// True after the picture was moved by hand, until it plays again.
     @Published private(set) var inspecting = false
@@ -44,6 +45,7 @@ import SwiftUI
         let rate = try await track.load(.nominalFrameRate)
         if rate > 0 { frame = 1 / Double(rate) }
         duration = length
+        hasSound = try await !asset.loadTracks(withMediaType: .audio).isEmpty
         player.replaceCurrentItem(with: AVPlayerItem(asset: asset))
     }
 
@@ -108,10 +110,11 @@ struct PlayerSurface: UIViewRepresentable {
     func updateUIView(_ view: UIView, context: Context) {}
 }
 
-/// Dragging sideways steps through single frames, however fast the swing was.
-private struct FrameDrag: ViewModifier {
+/// Dragging sideways steps through single frames, however fast the swing was, unless a flick means something else.
+private struct SideDrag: ViewModifier {
     let time: Double
     let frame: Double
+    let flick: ((Int) -> Void)?
     let show: (Double) -> Void
     @State private var from: Double?
 
@@ -119,18 +122,24 @@ private struct FrameDrag: ViewModifier {
         content.contentShape(Rectangle()).gesture(
             DragGesture(minimumDistance: 6)
                 .onChanged { drag in
+                    guard flick == nil else { return }
                     let start = from ?? time
                     from = start
                     show(start + (drag.translation.width / 6).rounded() * frame)
                 }
-                .onEnded { _ in from = nil }
+                .onEnded { drag in
+                    from = nil
+                    let move = drag.translation
+                    if abs(move.width) > max(40, abs(move.height)) { flick?(move.width < 0 ? 1 : -1) }
+                }
         )
     }
 }
 
 extension View {
-    func stepsFrames(from time: Double, frame: Double, show: @escaping (Double) -> Void) -> some View {
-        modifier(FrameDrag(time: time, frame: frame, show: show))
+    func stepsFrames(from time: Double, frame: Double, flick: ((Int) -> Void)? = nil,
+                     show: @escaping (Double) -> Void) -> some View {
+        modifier(SideDrag(time: time, frame: frame, flick: flick, show: show))
     }
 }
 
@@ -147,32 +156,52 @@ struct Skeleton: Shape {
     }
 }
 
-/// The moving picture. A tap plays or pauses it, a sideways drag steps through frames.
+/// The moving picture. A tap plays or pauses it, a sideways drag steps through frames or, with `flick`, goes to another shot.
 struct ClipStage: View {
     @ObservedObject var clip: ClipPlayer
     var skeleton: [Point?]?
+    /// Fills the space with this part. Without one the whole picture is shown.
+    var part: CGRect?
+    var flick: ((Int) -> Void)?
     let toggle: () -> Void
 
     var body: some View {
-        PlayerSurface(player: clip.player)
-            .overlay {
-                if let skeleton { Skeleton(points: skeleton).stroke(lime, style: StrokeStyle(lineWidth: 3, lineCap: .round)) }
+        Group {
+            if let part {
+                Closeup(part: part) { picture }
+            } else {
+                picture.aspectRatio(9.0 / 16.0, contentMode: .fit)
+                    .clipShape(RoundedRectangle(cornerRadius: 22))
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
-            .aspectRatio(9.0 / 16.0, contentMode: .fit)
-            .clipShape(RoundedRectangle(cornerRadius: 22))
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .overlay {
-                if !clip.playing, !clip.inspecting {
-                    Image(systemName: "play.fill").font(.system(size: 30))
-                        .frame(width: 76, height: 76).background(ink.opacity(0.66), in: Circle())
-                        .allowsHitTesting(false)
-                }
+        }
+        .overlay {
+            if !clip.playing, !clip.inspecting {
+                Image(systemName: "play.fill").font(.system(size: 30))
+                    .frame(width: 76, height: 76).background(ink.opacity(0.66), in: Circle())
+                    .allowsHitTesting(false)
             }
-            .stepsFrames(from: clip.time, frame: clip.frame) { clip.show($0) }
-            .onTapGesture(perform: toggle)
-            .accessibilityElement()
-            .accessibilityLabel(clip.playing ? tr("暂停") : tr("播放"))
-            .accessibilityAddTraits(.isButton)
-            .accessibilityAction(.default, toggle)
+        }
+        .stepsFrames(from: clip.time, frame: clip.frame, flick: flick) { clip.show($0) }
+        .onTapGesture(perform: toggle)
+        .accessibilityElement()
+        .accessibilityLabel(clip.playing ? tr("暂停") : tr("播放"))
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction(.default, toggle)
+    }
+
+    private var picture: some View { FilmedPose(player: clip.player, skeleton: skeleton, line: 3) }
+}
+
+/// The video with the joints found in it drawn on top.
+struct FilmedPose: View {
+    let player: AVPlayer
+    let skeleton: [Point?]?
+    let line: CGFloat
+
+    var body: some View {
+        PlayerSurface(player: player).overlay {
+            if let skeleton { Skeleton(points: skeleton).stroke(lime, style: StrokeStyle(lineWidth: line, lineCap: .round)) }
+        }
     }
 }

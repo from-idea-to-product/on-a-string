@@ -53,13 +53,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Uses the sound of impact to find each swing, and listens for “keep good” and “keep miss”. Sound is never saved."
+            "value" : "Uses the sound of impact to find each swing, and listens for “keep good” and “keep miss”. Sound stays on this phone with the video."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "用击球声切分每次挥杆，并听取“留好球”“留坏球”口令。声音不会保存。"
+            "value" : "用击球声切分每次挥杆，并听取“留好球”“留坏球”口令。声音和录像一起只存在这台手机。"
           }
         }
       }

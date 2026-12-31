@@ -17,6 +17,9 @@ struct ShareItem: Identifiable {
     @Published private(set) var round: Round?
     @Published var marks: [Mark] = []
     @Published var swings: [Swing] = []
+    @Published private(set) var focus = Focus()
+    /// Set to go straight to rating when a practice opens.
+    private(set) var rating = false
     @Published var progress = 0.0
     @Published var ball: Point?
     @AppStorage("side") var side = CameraSide.faceOn
@@ -40,6 +43,7 @@ struct ShareItem: Identifiable {
             self?.update(event)
         }
         rounds = Round.all()
+        AVAudioSession.playQuietly()
     }
 
     func prepare() async {
@@ -149,17 +153,23 @@ struct ShareItem: Identifiable {
         phase = .setup
     }
 
-    func open(_ round: Round, notice: String = "") {
+    func open(_ round: Round, notice: String = "", rating: Bool = false) {
         self.round = round
+        self.rating = rating
         self.notice = notice
         do { marks = try round.loadMarks() }
         catch { self.notice = tr("标记文件不可读，可在原片中重新补标。") }
         if let saved = try? round.loadSwings() {
-            swings = saved
-            phase = .review
+            review(saved, of: round)
         } else {
             analyze(round)
         }
+    }
+
+    private func review(_ swings: [Swing], of round: Round) {
+        self.swings = swings
+        focus = Focus(swings, ball: (try? round.loadSetup())?.ball)
+        phase = .review
     }
 
     func close() { showList(notice: "") }
@@ -188,14 +198,14 @@ struct ShareItem: Identifiable {
                                      liveBall: BallTrack(url: round.ball, of: setup.ball))
         analysis = Task {
             do {
-                swings = try await analyzer.run { done in
+                let swings = try await analyzer.run { done in
                     Task { @MainActor in self.progress = done }
                 }
                 try round.save(swings)
                 if !swings.isEmpty, swings.allSatisfy({ $0.motion == nil }) {
                     notice = tr("没有识别到人体动作，这次只按声音和球切分。下次请让全身入镜。")
                 }
-                phase = .review
+                review(swings, of: round)
             } catch {
                 showList(notice: error is CancellationError ? "" : tr("分析没有完成，原片保留。\(error.localizedDescription)"))
             }
@@ -208,6 +218,15 @@ struct ShareItem: Identifiable {
 
     var kept: [Swing] { swings.filter { $0.state == .kept } }
     var pending: [Swing] { swings.filter { $0.state == .pending } }
+    var unrated: [Swing] { kept.filter { $0.kind == nil } }
+
+    func number(of swing: Swing) -> Int { (kept.firstIndex { $0.id == swing.id } ?? 0) + 1 }
+
+    /// The next shot that still needs an answer, starting over at the end.
+    func next(after swing: Swing? = nil) -> Swing? {
+        let open = pending + unrated.filter { $0.moment > (swing?.moment ?? 0) } + unrated
+        return open.first { $0.id != swing?.id }
+    }
 
     /// The nearest shot of the other kind, good on the left. Only shots with a known impact can be lined up.
     func pair(for swing: Swing) -> (left: Swing, right: Swing)? {
@@ -218,8 +237,23 @@ struct ShareItem: Identifiable {
         return match.map { swing.kind == .good ? (swing, $0) : ($0, swing) }
     }
 
-    var lastPair: (left: Swing, right: Swing)? {
-        kept.last { $0.kind == .miss && $0.impact != nil }.flatMap(pair)
+    /// A good shot and a miss, both close to what is usual, between which the clearest difference can be seen.
+    var typicalPair: (left: Swing, right: Swing)? {
+        let shots = kept.filter { $0.impact != nil }
+        func nearest(_ swings: [Swing], to value: Double, _ metric: Metric) -> Swing? {
+            func distance(_ swing: Swing) -> Double { swing.motion?.values[metric].map { abs($0 - value) } ?? .infinity }
+            return swings.min { distance($0) < distance($1) }
+        }
+        if let note = MotionReview.goodAgainstMiss(swings).first(where: \.stands),
+           let good = nearest(shots.filter { $0.kind == .good }, to: note.usual, note.metric),
+           let usual = good.motion?.values[note.metric] {
+            let telling = shots.filter { swing in
+                guard swing.kind == .miss, let value = swing.motion?.values[note.metric] else { return false }
+                return MotionNote(metric: note.metric, value: value, usual: usual).stands && (value > usual) == (note.value > note.usual)
+            }
+            if let miss = nearest(telling, to: note.value, note.metric) { return (good, miss) }
+        }
+        return shots.last { $0.kind == .miss }.flatMap(pair)
     }
 
     func update(_ swing: Swing) {
@@ -249,15 +283,22 @@ struct ShareItem: Identifiable {
         } catch { problem = tr("更新失败。请检查可用空间。") }
     }
 
+    static let soundSetting = "exportSound"
+    private var exportsSound: Bool { UserDefaults.standard.object(forKey: Self.soundSetting) as? Bool ?? true }
+
     func export(_ swings: [Swing], speed: Double = 1) async {
-        await export { try await CoachVideo.reel(swings, of: $0, speed: speed) }
+        await export(from: round) { try await CoachVideo.reel(swings, of: $0, speed: speed, sound: self.exportsSound) }
     }
 
     func export(_ left: Swing, beside right: Swing, speed: Double = 1) async {
-        await export { try await CoachVideo.sideBySide(left, right, of: $0, speed: speed) }
+        await export(from: round) { try await CoachVideo.sideBySide(left, right, of: $0, speed: speed, sound: self.exportsSound) }
     }
 
-    private func export(_ make: (Round) async throws -> URL) async {
+    func exportOriginal(of round: Round) async {
+        await export(from: round) { try await CoachVideo.original($0, sound: self.exportsSound) }
+    }
+
+    private func export(from round: Round?, _ make: (Round) async throws -> URL) async {
         guard let round, !exporting else { return }
         exporting = true
         defer { exporting = false }

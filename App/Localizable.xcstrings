@@ -11,22 +11,23 @@
         }
       }
     },
+    "%@ %@" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@: %2$@"
+          }
+        }
+      }
+    },
     "%@ / %@" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "new",
             "value" : "%1$@ / %2$@"
-          }
-        }
-      }
-    },
-    "%@ %@" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$@ %2$@"
           }
         }
       }
@@ -42,17 +43,6 @@
         }
       }
     },
-    "%@ 的一杆，%@" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Shot at %1$@, %2$@"
-          }
-        }
-      }
-    },
     "%@ 秒" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -64,13 +54,13 @@
         }
       }
     },
-    "%@：坏球 %@，好球 %@" : {
+    "%@：好球 %@，坏球 %@" : {
       "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@: misses %2$@, good shots %3$@"
+            "value" : "%1$@: good %2$@, misses %3$@"
           }
         }
       }
@@ -94,6 +84,17 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "%lld 次 · %lld 杆" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld practices · %2$lld shots"
           }
         }
       }
@@ -153,6 +154,28 @@
         }
       }
     },
+    "上杆更快" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "faster backswing"
+          }
+        }
+      }
+    },
+    "上杆更慢" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "slower backswing"
+          }
+        }
+      }
+    },
     "上杆用时" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -182,6 +205,39 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Next shot"
+          }
+        }
+      }
+    },
+    "下压 %@" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "down %@"
+          }
+        }
+      }
+    },
+    "下杆更快" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "faster downswing"
+          }
+        }
+      }
+    },
+    "下杆更慢" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "slower downswing"
           }
         }
       }
@@ -237,17 +293,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Play both"
-          }
-        }
-      }
-    },
-    "两杆一起移动" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Move both"
           }
         }
       }
@@ -314,6 +359,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Save or send the full video"
+          }
+        }
+      }
+    },
+    "先确认 %lld 杆是不是你打的" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Check %lld possible shots first"
           }
         }
       }
@@ -418,17 +474,6 @@
         }
       }
     },
-    "分享什么？" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Share what?"
-          }
-        }
-      }
-    },
     "分享并排对比" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -513,6 +558,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "less forward bend"
+          }
+        }
+      }
+    },
+    "剪辑" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trim"
           }
         }
       }
@@ -682,6 +738,17 @@
         }
       }
     },
+    "只是这两杆的差别，先当线索看。" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Only these two shots, so take it as a hint."
+          }
+        }
+      }
+    },
     "可用空间偏低，已停止录像。" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -737,13 +804,13 @@
         }
       }
     },
-    "坏球和好球差在哪" : {
+    "坏球%@" : {
       "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "What sets your misses apart"
+            "value" : "Misses: %@"
           }
         }
       }
@@ -759,6 +826,28 @@
         }
       }
     },
+    "头部移动更多" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "more head movement"
+          }
+        }
+      }
+    },
+    "头部移动更少" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "less head movement"
+          }
+        }
+      }
+    },
     "好" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -770,6 +859,17 @@
         }
       }
     },
+    "好坏各满 3 杆，就告诉你差在哪" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rate 3 of each to see what sets them apart"
+          }
+        }
+      }
+    },
     "好球" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -777,6 +877,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Good"
+          }
+        }
+      }
+    },
+    "好球和坏球没有明显差别" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No clear difference between good shots and misses"
           }
         }
       }
@@ -836,13 +947,24 @@
         }
       }
     },
-    "左 %@，右 %@" : {
+    "导出带现场声音" : {
       "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Left %1$@, right %2$@"
+            "value" : "Export with sound"
+          }
+        }
+      }
+    },
+    "左右滑换一杆" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Swipe for another shot"
           }
         }
       }
@@ -1155,13 +1277,13 @@
         }
       }
     },
-    "按你自己的标记取中位数比较。杆数少时只能当线索，不代表原因。" : {
+    "抬起 %@" : {
       "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Medians of the shots you marked. With few shots this is only a hint, not a cause."
+            "value" : "up %@"
           }
         }
       }
@@ -1254,13 +1376,13 @@
         }
       }
     },
-    "整场静音录像只存在这台手机，删除练习时一起删除。声音只用来找击球时刻，不会保存。请保持应用在前台。" : {
+    "整场录像和现场声音只存在这台手机，删除练习时一起删除。请保持应用在前台。" : {
       "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The silent video stays on this phone until you delete the practice. Sound is only used to find the moment of impact and is never saved. Keep the app on screen."
+            "value" : "The video and its sound stay on this phone until you delete the practice. Keep the app on screen."
           }
         }
       }
@@ -1364,24 +1486,13 @@
         }
       }
     },
-    "更快" : {
+    "更多" : {
       "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "faster"
-          }
-        }
-      }
-    },
-    "更慢" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "slower"
+            "value" : "More"
           }
         }
       }
@@ -1540,13 +1651,35 @@
         }
       }
     },
-    "没有切到击球。打开右上角的原片，可以自己补上。" : {
+    "没分 %lld" : {
       "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No shots were found. Open the full video at the top right to add them yourself."
+            "value" : "Unrated %lld"
+          }
+        }
+      }
+    },
+    "没变" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "no change"
+          }
+        }
+      }
+    },
+    "没有切到击球。打开右上角菜单里的原片，可以自己补上。" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No shots were found. Open the full video from the menu at the top right to add them yourself."
           }
         }
       }
@@ -1738,24 +1871,13 @@
         }
       }
     },
-    "看完整原片" : {
+    "看看好球和坏球" : {
       "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Watch the full video"
-          }
-        }
-      }
-    },
-    "视频编码器不可用。" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The video encoder is not available."
+            "value" : "A good shot and a miss"
           }
         }
       }
@@ -1767,28 +1889,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Remove from the list"
-          }
-        }
-      }
-    },
-    "移动更多" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "more movement"
-          }
-        }
-      }
-    },
-    "移动更少" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "less movement"
           }
         }
       }
@@ -1826,6 +1926,17 @@
         }
       }
     },
+    "第 %lld 杆，%@" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shot %1$lld, %2$@"
+          }
+        }
+      }
+    },
     "等待分析" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1844,6 +1955,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Waiting for the microphone"
+          }
+        }
+      }
+    },
+    "约 %@ 厘米" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "about %@ cm"
           }
         }
       }
@@ -1892,6 +2014,17 @@
         }
       }
     },
+    "继续分好坏，还剩 %lld 杆" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rate your shots · %lld left"
+          }
+        }
+      }
+    },
     "补上这一杆" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1899,6 +2032,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Add this shot"
+          }
+        }
+      }
+    },
+    "视频编码器不可用。" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The video encoder is not available."
           }
         }
       }
@@ -1965,6 +2109,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "standing up more at impact"
+          }
+        }
+      }
+    },
+    "设置" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Settings"
           }
         }
       }
@@ -2068,17 +2223,6 @@
         }
       }
     },
-    "躯干长的 %@" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ of torso length"
-          }
-        }
-      }
-    },
     "返回" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2101,6 +2245,17 @@
         }
       }
     },
+    "还有 %lld 杆没分" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld unrated"
+          }
+        }
+      }
+    },
     "这两杆无法对齐，请换一杆。" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2108,6 +2263,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "These two shots cannot be lined up. Please pick another."
+          }
+        }
+      }
+    },
+    "都分好了" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "All rated"
           }
         }
       }
@@ -2152,6 +2318,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lead arm at the top"
+          }
+        }
+      }
+    },
+    "髋部移动更多" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "more hip sway"
+          }
+        }
+      }
+    },
+    "髋部移动更少" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "less hip sway"
           }
         }
       }

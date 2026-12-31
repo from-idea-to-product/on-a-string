@@ -24,22 +24,29 @@ enum Metric: String, Codable, CaseIterable {
         }
     }
 
+    /// A grown-up's hips to shoulders in centimetres, close enough to turn a share of it into a length.
+    private static let torso = 50.0
+
     func text(_ value: Double) -> String {
         switch self {
         case .backswing, .downswing: return tr("\(String(format: "%.2f", value)) 秒")
         case .tempo: return String(format: "%.1f : 1", value)
-        case .headShift, .hipShift: return tr("躯干长的 \(String(format: "%.0f%%", value))")
+        case .headShift, .hipShift: return tr("约 \(String(format: "%.0f", value * Self.torso / 100)) 厘米")
         case .leadElbow, .spine: return String(format: "%.0f°", value)
-        case .spineChange: return value.rounded() == 0 ? "0°" : String(format: "%+.0f°", value)
+        case .spineChange:
+            let angle = String(format: "%.0f°", abs(value))
+            return value.rounded() == 0 ? tr("没变") : value > 0 ? tr("下压 \(angle)") : tr("抬起 \(angle)")
         }
     }
 
     func comparison(_ value: Double, with usual: Double) -> String {
         let more = value > usual
         switch self {
-        case .backswing, .downswing: return more ? tr("更慢") : tr("更快")
+        case .backswing: return more ? tr("上杆更慢") : tr("上杆更快")
+        case .downswing: return more ? tr("下杆更慢") : tr("下杆更快")
         case .tempo: return more ? tr("上杆占比更长") : tr("上杆占比更短")
-        case .headShift, .hipShift: return more ? tr("移动更多") : tr("移动更少")
+        case .headShift: return more ? tr("头部移动更多") : tr("头部移动更少")
+        case .hipShift: return more ? tr("髋部移动更多") : tr("髋部移动更少")
         case .leadElbow: return more ? tr("手臂更直") : tr("手臂更弯")
         case .spine: return more ? tr("前倾更多") : tr("前倾更少")
         case .spineChange: return more ? tr("触球时更往下压") : tr("触球时起身更多")
@@ -138,6 +145,7 @@ struct MotionNote: Identifiable {
     /// Above 1 the difference is larger than one phone camera's error.
     var weight: Double { abs(value - usual) / metric.noise }
     var stands: Bool { weight > 1 }
+    var headline: String { tr("坏球\(metric.comparison(value, with: usual))") }
 }
 
 /// Compares the golfer only with their own swings from the same session and camera position.
@@ -159,21 +167,21 @@ enum MotionReview {
         }
     }
 
-    /// What sets two shots apart the most.
-    static func difference(from first: Swing, to second: Swing) -> MotionNote? {
+    /// What sets two shots apart, the clearest first.
+    static func differences(from first: Swing, to second: Swing) -> [MotionNote] {
         Metric.allCases.compactMap { metric in
             guard let usual = first.motion?.values[metric], let value = second.motion?.values[metric] else { return nil }
             return MotionNote(metric: metric, value: value, usual: usual)
-        }.max { $0.weight < $1.weight }
+        }.sorted { $0.weight > $1.weight }
     }
 
-    /// How the misses differ from the good ones. `value` is the misses, `usual` the good shots.
+    /// How the misses differ from the good ones, the clearest first. `value` is the misses, `usual` the good shots.
     static func goodAgainstMiss(_ swings: [Swing]) -> [MotionNote] {
         let kept = swings.filter { $0.state == .kept }
         return Metric.allCases.compactMap { metric in
             guard let miss = usual(kept.filter { $0.kind == .miss }, metric),
                   let good = usual(kept.filter { $0.kind == .good }, metric) else { return nil }
             return MotionNote(metric: metric, value: miss, usual: good)
-        }
+        }.sorted { $0.weight > $1.weight }
     }
 }

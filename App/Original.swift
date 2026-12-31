@@ -58,8 +58,10 @@ struct Original: View {
             HStack {
                 Button { dismiss() } label: { Image(systemName: "chevron.left") }.accessibilityLabel(tr("返回"))
                 Spacer()
-                Button { model.share = ShareItem(url: round.movie) } label: { Image(systemName: "square.and.arrow.up") }
-                    .accessibilityLabel(tr("保存或发送原片"))
+                ShareMenu(what: round.id, exporting: model.exporting, hasSound: clip.hasSound) {
+                    clip.pause()
+                    Task { await model.exportOriginal(of: round) }
+                }.accessibilityLabel(tr("保存或发送原片"))
             }.buttonStyle(Tool())
         }
     }

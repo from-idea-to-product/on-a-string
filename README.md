@@ -31,7 +31,7 @@ Works face-on or from behind, right- or left-handed, in English or Chinese.
 3. **Learn:** the clearest shots of the day tune the app, which then checks the unsure ones and long gaps again.
 4. **Cut:** each clip runs from about 1 second before the takeaway to 1 second after the finish. After a good shot it runs on for as long as you stand and watch the ball.
 
-Everything runs on the phone, with no account and no upload. Sound is only used to find impact and hear your commands, and is never saved.
+Everything runs on the phone, with no account and no upload. Sound is kept with the video, and every export can leave it out.
 
 ## Install
 

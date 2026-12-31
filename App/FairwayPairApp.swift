@@ -83,15 +83,29 @@ extension Color {
     static let quiet = Color.white.opacity(0.10)
 }
 
-struct LanguageMenu: View {
+private struct LanguagePicker: View {
     @AppStorage(Language.setting) private var language = Language.current
     var body: some View {
-        Menu {
-            Picker(tr("语言"), selection: $language) {
-                ForEach(Language.allCases, id: \.self) { Text($0.name) }
-            }
-        } label: { Image(systemName: "globe") }
+        Picker(tr("语言"), selection: $language) {
+            ForEach(Language.allCases, id: \.self) { Text($0.name) }
+        }
+    }
+}
+
+struct LanguageMenu: View {
+    var body: some View {
+        Menu { LanguagePicker() } label: { Image(systemName: "globe") }
             .menuStyle(.button).buttonStyle(Tool()).accessibilityLabel(tr("语言"))
+    }
+}
+
+struct SettingsMenu: View {
+    var body: some View {
+        Menu {
+            Section(tr("语言")) { LanguagePicker() }
+            SoundToggle()
+        } label: { Image(systemName: "slider.horizontal.3") }
+            .menuStyle(.button).buttonStyle(Tool()).accessibilityLabel(tr("设置"))
     }
 }
 
@@ -130,7 +144,7 @@ private struct Welcome: View {
                         .font(.title2.bold()).foregroundStyle(kind.tint)
                 }
                 Notice(model: model)
-                Text(tr("整场静音录像只存在这台手机，删除练习时一起删除。声音只用来找击球时刻，不会保存。请保持应用在前台。"))
+                Text(tr("整场录像和现场声音只存在这台手机，删除练习时一起删除。请保持应用在前台。"))
                     .font(.footnote).foregroundStyle(.secondary)
             }.padding(24)
         }

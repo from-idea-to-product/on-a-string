@@ -7,6 +7,8 @@ struct Compare: View {
     let round: Round
     @State var left: UUID
     @State var right: UUID
+    /// What these two were picked to show, until one of them is changed.
+    @State var lesson: Metric?
     @Environment(\.dismiss) private var dismiss
     @StateObject private var leftClip = ClipPlayer()
     @StateObject private var rightClip = ClipPlayer()
@@ -26,24 +28,22 @@ struct Compare: View {
 
     var body: some View {
         if let a = side(left), let b = side(right) {
-            VStack(spacing: 0) {
-                header(a, b).padding(8)
-                HStack(spacing: 2) {
-                    picture(leftClip, a, choices: model.kept.filter { $0.kind == .good }) { left = $0 }
-                    picture(rightClip, b, choices: model.kept.filter { $0.kind != .good }) { right = $0 }
+            VStack(spacing: 18) {
+                HStack(spacing: 3) {
+                    picture(leftClip, a)
+                    picture(rightClip, b)
                 }
                 .stepsFrames(from: offset(a), frame: leftClip.frame) { show($0, a, b) }
                 .onTapGesture { toggle(a, b) }
-                Text(warning.isEmpty ? phase.map { tr(saved: $0) } ?? moment(offset(a)) : warning).font(.headline).monospacedDigit().padding(.top, 14)
-                Slider(value: Binding(get: { offset(a) }, set: { show($0, a, b) }), in: window(a, b)).tint(.white)
-                    .padding(.horizontal, 20).padding(.vertical, 6).accessibilityLabel(tr("两杆一起移动"))
-                if let names = a.swing.motion?.keyPoses.map(\.name), b.swing.motion != nil {
-                    PhaseChips(names: names, chosen: phase) { show(phase: $0, a, b) }.padding(.horizontal, 16)
-                }
-                difference(a, b).padding(20)
-                Spacer(minLength: 0)
-                controls(a, b).padding(.horizontal, 16).padding(.bottom, 8)
+                .clipShape(UnevenRoundedRectangle(bottomLeadingRadius: 28, bottomTrailingRadius: 28))
+                .ignoresSafeArea(edges: .top)
+                .overlay(alignment: .top) { header(a, b).padding(.horizontal, 16) }
+                .overlay(alignment: .bottom) { labels(a, b).padding(16) }
+                controls(a, b).padding(.horizontal, 16)
+                if !warning.isEmpty { Text(warning).foregroundStyle(amber) }
+                differences(a, b).padding(.horizontal, 20)
             }
+            .padding(.bottom, 12)
             .task { await load(a, b) }
             .onChange(of: left) { show(phase: "触球", a, b) }
             .onChange(of: right) { show(phase: "触球", a, b) }
@@ -52,78 +52,102 @@ struct Compare: View {
     }
 
     private func header(_ a: Side, _ b: Side) -> some View {
-        ZStack {
-            Text(tr("对比")).font(.headline)
-            HStack {
-                Button { dismiss() } label: { Image(systemName: "chevron.left") }.accessibilityLabel(tr("返回"))
-                Spacer()
-                Button {
-                    pause()
-                    Task { await model.export(a.swing, beside: b.swing, speed: leftClip.speed) }
-                } label: {
-                    if model.exporting { ProgressView() } else { Image(systemName: "square.and.arrow.up") }
-                }.accessibilityLabel(tr("分享并排对比"))
-            }.buttonStyle(Tool())
+        HStack(spacing: 8) {
+            Button { dismiss() } label: { Image(systemName: "chevron.left") }.buttonStyle(Tool()).accessibilityLabel(tr("返回"))
+            Spacer()
+            SpeedChip(clip: leftClip) {
+                rightClip.speed = leftClip.speed
+                if leftClip.playing || rightClip.playing { play(a, b) }
+            }
+            if a.swing.motion != nil, b.swing.motion != nil {
+                Button(tr("动作")) {
+                    showMotion.toggle()
+                    if showMotion, phase == nil { show(phase: "触球", a, b) }
+                }.buttonStyle(Chip(on: showMotion))
+            }
+            ShareMenu(what: "\(left) \(right)", exporting: model.exporting, hasSound: leftClip.hasSound) {
+                pause()
+                Task { await model.export(a.swing, beside: b.swing, speed: leftClip.speed) }
+            }.accessibilityLabel(tr("分享并排对比"))
         }
     }
 
     private func name(_ swing: Swing) -> String {
-        let number = (model.kept.firstIndex { $0.id == swing.id } ?? 0) + 1
+        let number = model.number(of: swing)
         return swing.kind.map { "\($0.title) \(number)" } ?? tr("第 \(number) 杆")
     }
 
-    private func picture(_ clip: ClipPlayer, _ side: Side, choices: [Swing], choose: @escaping (UUID) -> Void) -> some View {
-        let pose = showMotion ? side.swing.motion?.pose(at: clip.time, within: clip.frame) : nil
-        return PlayerSurface(player: clip.player)
-            .overlay { if let pose { Skeleton(points: pose).stroke(lime, style: StrokeStyle(lineWidth: 2.5, lineCap: .round)) } }
-            .aspectRatio(9.0 / 16.0, contentMode: .fit)
-            .overlay(alignment: .topLeading) {
-                Menu {
-                    ForEach(choices.filter { $0.impact != nil }) { swing in
-                        Button("\(name(swing)) · \(clock(swing.moment))") { choose(swing.id) }
-                    }
-                } label: {
-                    Text(name(side.swing)).font(.callout.bold()).foregroundStyle(ink).padding(.horizontal, 14).frame(minHeight: 44)
-                        .background(side.swing.kind?.tint ?? .white, in: Capsule())
-                }.padding(8).accessibilityHint(tr("换一杆"))
-            }
+    private func picture(_ clip: ClipPlayer, _ side: Side) -> some View {
+        Closeup(part: model.focus.body) {
+            FilmedPose(player: clip.player, skeleton: showMotion ? side.swing.motion?.pose(at: clip.time, within: clip.frame) : nil, line: 2.5)
+        }
+        .contentShape(Rectangle())
     }
 
-    @ViewBuilder private func difference(_ a: Side, _ b: Side) -> some View {
-        if let note = MotionReview.difference(from: a.swing, to: b.swing) {
-            VStack(alignment: .leading, spacing: 2) {
-                if note.stands {
-                    Text(note.metric.title).font(.footnote).foregroundStyle(.secondary)
-                    Text("\(name(b.swing)) \(note.metric.comparison(note.value, with: note.usual))").font(.title3.bold())
-                    Text(tr("左 \(note.metric.text(note.usual))，右 \(note.metric.text(note.value))")).font(.subheadline).foregroundStyle(.secondary)
-                } else {
-                    Text(tr("没有明显差别")).font(.title3.bold())
-                }
-            }.frame(maxWidth: .infinity, alignment: .leading)
+    private func labels(_ a: Side, _ b: Side) -> some View {
+        VStack(spacing: 8) {
+            if phase == nil {
+                Text(moment(offset(a))).font(.callout.weight(.semibold)).monospacedDigit()
+                    .padding(.horizontal, 14).padding(.vertical, 6).background(.thinMaterial, in: Capsule())
+            }
+            HStack {
+                label(a, choices: model.kept.filter { $0.kind == .good }) { left = $0; lesson = nil }
+                Spacer()
+                label(b, choices: model.kept.filter { $0.kind != .good }) { right = $0; lesson = nil }
+            }
         }
+    }
+
+    private func label(_ side: Side, choices: [Swing], choose: @escaping (UUID) -> Void) -> some View {
+        SteadyMenu(key: name(side.swing)) {
+            ForEach(choices.filter { $0.impact != nil }) { swing in
+                Button("\(name(swing)) · \(clock(swing.moment))") { choose(swing.id) }
+            }
+        } label: {
+            HStack(spacing: 6) {
+                Text(name(side.swing))
+                Image(systemName: "chevron.down").font(.footnote.weight(.heavy))
+            }
+            .font(.headline).monospacedDigit().foregroundStyle(ink).padding(.horizontal, 16).frame(minHeight: 44)
+            .background(side.swing.kind?.tint ?? .white, in: Capsule())
+        }.equatable().buttonStyle(.plain).accessibilityHint(tr("换一杆"))
     }
 
     private func controls(_ a: Side, _ b: Side) -> some View {
         let playing = leftClip.playing || rightClip.playing
-        return HStack {
-            SpeedChip(clip: leftClip) {
-                rightClip.speed = leftClip.speed
-                if playing { play(a, b) }
-            }.frame(width: 84, alignment: .leading)
-            Spacer()
+        return HStack(spacing: 10) {
             Button { toggle(a, b) } label: {
                 Image(systemName: playing ? "pause.fill" : "play.fill").font(.title2).foregroundStyle(ink)
-                    .frame(width: 64, height: 64).background(lime, in: Circle())
+                    .frame(width: 60, height: 60).background(lime, in: Circle())
             }.accessibilityLabel(playing ? tr("暂停") : tr("两杆一起播放"))
-            Spacer()
-            Group {
-                if a.swing.motion != nil, b.swing.motion != nil {
-                    Button(tr("动作")) {
-                        showMotion.toggle()
-                        if showMotion, phase == nil { show(phase: "触球", a, b) }
-                    }.buttonStyle(Chip(on: showMotion))
+            if let names = a.swing.motion?.keyPoses.map(\.name), b.swing.motion != nil {
+                PhaseChips(names: names, chosen: phase) { show(phase: $0, a, b) }
+            } else {
+                Spacer()
+            }
+        }
+    }
+
+    @ViewBuilder private func differences(_ a: Side, _ b: Side) -> some View {
+        let all = MotionReview.differences(from: a.swing, to: b.swing)
+        let picked = all.filter { $0.metric == lesson && $0.stands }
+        let notes = picked + all.filter { note in !picked.contains { $0.metric == note.metric } }
+        if let first = notes.first {
+            VStack(alignment: .leading, spacing: 12) {
+                Text(first.stands ? tr("\(name(b.swing)) \(first.metric.comparison(first.value, with: first.usual))") : tr("没有明显差别"))
+                    .font(.title2.bold())
+                Grid(alignment: .trailing, horizontalSpacing: 16, verticalSpacing: 8) {
+                    ForEach(notes.prefix(2)) { note in
+                        GridRow {
+                            Text(note.metric.title).lineLimit(1).minimumScaleFactor(0.7)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                            Text(note.metric.text(note.usual)).foregroundStyle(a.swing.kind?.tint ?? .white)
+                            Text(note.metric.text(note.value)).foregroundStyle(b.swing.kind?.tint ?? .white)
+                        }.monospacedDigit()
+                    }
                 }
-            }.frame(width: 84, alignment: .trailing)
+                Text(tr("只是这两杆的差别，先当线索看。")).font(.footnote).foregroundStyle(.secondary)
+            }.frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 
@@ -174,6 +198,9 @@ struct Compare: View {
         do {
             try await leftClip.load(round.movie)
             try await rightClip.load(round.movie)
+            // Two ranges at once are only noise.
+            leftClip.player.isMuted = true
+            rightClip.player.isMuted = true
             leftClip.speed = 0.5
             rightClip.speed = 0.5
             show(phase: a.swing.motion == nil || b.swing.motion == nil ? "触球" : "顶点", a, b)

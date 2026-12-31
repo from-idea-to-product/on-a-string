@@ -25,7 +25,7 @@
 	<key>NSCameraUsageDescription</key>
 	<string>拍摄你的高尔夫挥杆，供练习后回看和分享。</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>用击球声切分每次挥杆，并听取“留好球”“留坏球”口令。声音不会保存。</string>
+	<string>用击球声切分每次挥杆，并听取“留好球”“留坏球”口令。声音和录像一起只存在这台手机。</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>将练习原片和剪好的视频保存到相册。</string>
 	<key>NSSpeechRecognitionUsageDescription</key>

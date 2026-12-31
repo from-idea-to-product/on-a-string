@@ -5,39 +5,42 @@ struct RoundList: View {
     @State private var renaming: Round?
     @State private var name = ""
     @State private var deleting: Round?
-    @State private var sharing: ShareItem?
+
+    @State private var digests: [String: RoundDigest] = [:]
+
+    /// The practices of each day, newest first.
+    private var days: [[Round]] {
+        Dictionary(grouping: model.rounds, by: \.dayID).sorted { $0.key > $1.key }.map(\.value)
+    }
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 18) {
+            VStack(alignment: .leading, spacing: 14) {
                 HStack {
-                    Text(tr("练习")).font(.system(size: 36, weight: .bold)).padding(.leading, 4)
+                    Text(tr("练习")).font(.system(size: 32, weight: .bold)).padding(.leading, 4)
                     Spacer()
-                    LanguageMenu()
+                    SettingsMenu()
                 }
                 Notice(model: model)
-                ForEach(model.rounds) { round in
-                    Button { model.open(round) } label: { RoundRow(round: round, large: round == model.rounds.first) }
-                        .buttonStyle(.plain)
-                        .contextMenu {
-                            Section(tr("原片 \(fileSize(round.size))")) {
-                                Button(tr("改名"), systemImage: "pencil") {
-                                    name = round.name
-                                    renaming = round
-                                }
-                                Button(tr("导出原片"), systemImage: "square.and.arrow.up") { sharing = ShareItem(url: round.movie) }
-                                Button(tr("删除"), systemImage: "trash", role: .destructive) { deleting = round }
-                            }
-                        }
+                ForEach(days, id: \.first?.dayID) { day in
+                    heading(day).padding(.top, 6)
+                    ForEach(day) { row($0) }
                 }
             }
-            .padding(.horizontal, 16).padding(.top, 20).padding(.bottom, 100)
+            .padding(.horizontal, 16).padding(.top, 8).padding(.bottom, 16)
         }
-        .overlay(alignment: .bottom) {
-            Button(tr("开始练习")) { Task { await model.prepare() } }
-                .buttonStyle(Primary()).frame(width: 180).clipShape(Capsule()).padding(.bottom, 12)
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            MainBar {
+                Button { Task { await model.prepare() } } label: { Label(tr("开始练习"), systemImage: "circle.fill").imageScale(.small) }
+            }
         }
-        .sheet(item: $sharing) { SharePanel(url: $0.url) }
+        .task(id: model.rounds) {
+            for round in model.rounds { digests[round.id] = await round.digest() }
+        }
+        .disabled(model.exporting)
+        .overlay { if model.exporting { ProgressView(tr("正在合成…")).padding(24).background(.thinMaterial, in: RoundedRectangle(cornerRadius: 18)) } }
+        .sheet(item: $model.share) { SharePanel(url: $0.url) }
+        .alert(model.problem ?? "", isPresented: $model.problem.isPresent) { Button(tr("好")) {} }
         .alert(tr("给这次练习起个名字"), isPresented: $renaming.isPresent, presenting: renaming) { round in
             TextField(tr("例如 7 号铁"), text: $name)
             Button(tr("保存")) { model.rename(round, to: name) }
@@ -50,51 +53,147 @@ struct RoundList: View {
             Text(tr("原片、切好的每一杆和标记都会永久删除，释放 \(fileSize(round.size))。已存到相册的不受影响。"))
         }
     }
+
+    private func heading(_ day: [Round]) -> some View {
+        let shots = day.compactMap { digests[$0.id]?.kinds?.count }.reduce(0, +)
+        return HStack(alignment: .firstTextBaseline) {
+            Text(day[0].heading).font(.headline)
+            Spacer()
+            if day.count > 1 { Text(tr("\(day.count) 次 · \(shots) 杆")).font(.subheadline).foregroundStyle(.secondary) }
+        }.padding(.horizontal, 4)
+    }
+
+    private func row(_ round: Round) -> some View {
+        Group {
+            if round == model.rounds.first {
+                LatestCard(round: round, digest: digests[round.id], open: { model.open(round) }, rate: { model.open(round, rating: true) })
+            } else {
+                Button { model.open(round) } label: { RoundRow(round: round, digest: digests[round.id]) }.buttonStyle(.plain)
+            }
+        }
+        .contextMenu {
+            Section(tr("原片 \(fileSize(round.size))")) {
+                Button(tr("改名"), systemImage: "pencil") {
+                    name = round.name
+                    renaming = round
+                }
+                Button(tr("导出原片"), systemImage: "square.and.arrow.up") { Task { await model.exportOriginal(of: round) } }
+                Button(tr("删除"), systemImage: "trash", role: .destructive) { deleting = round }
+            }
+        }
+    }
+}
+
+/// What the list shows about a practice.
+private struct RoundDigest {
+    /// Nil until the practice has been analysed.
+    var kinds: [ShotKind?]?
+    var cover = 1.0
+    var part = Focus().body
+}
+
+private extension Round {
+    func digest() async -> RoundDigest {
+        guard let swings = try? loadSwings() else { return RoundDigest() }
+        let kept = swings.filter { $0.state == .kept }, clear = kept.filter { $0.motion != nil }
+        let best = clear.last { $0.kind == .good } ?? clear.last ?? kept.last
+        return RoundDigest(kinds: kept.map(\.kind), cover: best.map { $0.motion?.phases.finish ?? $0.moment } ?? 1,
+                           part: Focus(swings).body)
+    }
+}
+
+/// The practice to go on with: a big picture, how it went, and the shots still to rate.
+private struct LatestCard: View {
+    let round: Round
+    let digest: RoundDigest?
+    let open: () -> Void
+    let rate: () -> Void
+
+    var body: some View {
+        let left = digest?.kinds?.filter { $0 == nil }.count ?? 0
+        VStack(spacing: 0) {
+            Button(action: open) {
+                VStack(spacing: 0) {
+                    Cover(round: round, digest: digest).frame(height: 220)
+                    words.padding(18)
+                }.contentShape(Rectangle())
+            }
+            if left > 0 {
+                Button(action: rate) {
+                    Text(tr("继续分好坏，还剩 \(left) 杆")).font(.headline).frame(maxWidth: .infinity, minHeight: 50)
+                        .background(Color.quiet, in: Capsule()).contentShape(Capsule())
+                }.padding([.horizontal, .bottom], 18)
+            }
+        }
+        .buttonStyle(.plain).background(Color.quiet).clipShape(RoundedRectangle(cornerRadius: 28))
+    }
+
+    private var words: some View {
+        let kinds = digest?.kinds ?? []
+        return VStack(alignment: .leading, spacing: 14) {
+            HStack(alignment: .firstTextBaseline, spacing: 14) {
+                Text(round.shortTitle).font(.title2.bold()).lineLimit(1).minimumScaleFactor(0.7).layoutPriority(1)
+                Text(digest.summary).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.7)
+                Spacer(minLength: 0)
+                ForEach(ShotKind.allCases, id: \.self) { kind in
+                    let count = kinds.filter { $0 == kind }.count
+                    if count > 0 { Text("\(kind.title) \(count)").font(.headline).monospacedDigit().lineLimit(1).foregroundStyle(kind.tint) }
+                }
+            }
+            if !kinds.isEmpty { KindBars(kinds: kinds).frame(height: 26) }
+        }
+    }
 }
 
 private struct RoundRow: View {
     let round: Round
-    let large: Bool
-    @State private var digest: RoundDigest?
+    let digest: RoundDigest?
 
     var body: some View {
-        Group {
-            if large {
-                VStack(alignment: .leading, spacing: 14) {
-                    HStack(spacing: 0) {
-                        ForEach(cover, id: \.self) { Still(movie: round.movie, time: $0).aspectRatio(9.0 / 16.0, contentMode: .fit) }
-                    }
-                    .clipShape(RoundedRectangle(cornerRadius: 24))
-                    words(title: .title2.bold())
-                }.padding(.bottom, 8)
-            } else {
-                HStack(spacing: 16) {
-                    Still(movie: round.movie, time: cover[1]).frame(width: 72, height: 72)
-                        .clipShape(RoundedRectangle(cornerRadius: 18))
-                    words(title: .headline)
+        HStack(spacing: 14) {
+            Cover(round: round, digest: digest).frame(width: 60, height: 64).clipShape(RoundedRectangle(cornerRadius: 14))
+            VStack(alignment: .leading, spacing: 9) {
+                HStack {
+                    Text(round.shortTitle).lineLimit(1)
+                    Spacer()
+                    Text(digest.summary).monospacedDigit()
+                }.font(.headline)
+                if let kinds = digest?.kinds, !kinds.isEmpty { KindBars(kinds: kinds).frame(height: 14) }
+            }
+        }.padding(.horizontal, 4).contentShape(Rectangle())
+    }
+}
+
+private struct Cover: View {
+    let round: Round
+    let digest: RoundDigest?
+    var body: some View {
+        if let digest { Still(movie: round.movie, time: digest.cover, part: digest.part) } else { Color.quiet }
+    }
+}
+
+/// One bar for each shot in the order they were hit: tall for good, middling for a miss, low while unrated.
+private struct KindBars: View {
+    let kinds: [ShotKind?]
+    var body: some View {
+        GeometryReader { space in
+            let gap = min(4, space.size.width / CGFloat(kinds.count) / 3)
+            HStack(alignment: .bottom, spacing: gap) {
+                ForEach(kinds.indices, id: \.self) { index in
+                    let kind = kinds[index]
+                    RoundedRectangle(cornerRadius: 3).fill(kind?.tint ?? .white.opacity(0.24))
+                        .frame(maxWidth: 14).frame(height: space.size.height * (kind == .good ? 1 : kind == .miss ? 0.62 : 0.38))
                 }
             }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .contentShape(Rectangle())
-        .task(id: round) { digest = await round.digest() }
+            .frame(maxHeight: .infinity, alignment: .bottom)
+        }.accessibilityHidden(true)
     }
+}
 
-    private var cover: [Double] {
-        guard let times = digest?.cover, times.count == 4 else { return [0, 0.5, 1, 1.5] }
-        return times
-    }
-
-    private func words(title font: Font) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(round.title).font(font)
-            Text([round.when, summary].filter { !$0.isEmpty }.joined(separator: " · ")).foregroundStyle(.secondary)
-        }.padding(.leading, large ? 4 : 0)
-    }
-
-    private var summary: String {
-        guard let digest else { return "" }
-        return digest.count.map { tr("\($0) 杆") } ?? tr("等待分析")
+private extension Optional where Wrapped == RoundDigest {
+    var summary: String {
+        guard let digest = self else { return "" }
+        return digest.kinds.map { tr("\($0.count) 杆") } ?? tr("等待分析")
     }
 }
 
