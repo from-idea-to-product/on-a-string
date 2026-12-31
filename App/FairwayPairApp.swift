@@ -197,7 +197,7 @@ private struct BallPicker: View {
                 if let ball {
                     Circle().stroke(lime, lineWidth: 3)
                         .shadow(color: .black.opacity(0.5), radius: 4)
-                        .frame(width: frame.size.width * 0.13)
+                        .frame(width: frame.size.width * 0.104)
                         .scaleEffect(landing ? 1.7 : 1)
                         .position(x: ball.x * frame.size.width, y: ball.y * frame.size.height)
                 }
