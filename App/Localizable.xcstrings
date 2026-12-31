@@ -1998,7 +1998,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Right shoulder points at the target"
+            "value" : "Right shoulder to target"
           }
         }
       }
@@ -2009,7 +2009,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Left shoulder points at the target"
+            "value" : "Left shoulder to target"
           }
         }
       }

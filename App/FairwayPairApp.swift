@@ -49,7 +49,7 @@ struct FairwayPairApp: App {
 struct Primary: ButtonStyle {
     @Environment(\.isEnabled) var enabled
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label.font(.headline)
+        configuration.label.font(.headline.weight(.bold))
             .frame(maxWidth: .infinity, minHeight: 56)
             .background(lime, in: RoundedRectangle(cornerRadius: 17))
             .foregroundStyle(ink)
@@ -232,8 +232,8 @@ private struct PlaceButton: View {
             VStack(spacing: 6) {
                 SetupDiagram(side: side, leftHanded: leftHanded).frame(height: 76)
                 HStack(spacing: 6) {
-                    if chosen { Image(systemName: "checkmark").font(.footnote.weight(.heavy)) }
-                    Text(side.title).font(.subheadline.weight(.semibold))
+                    if chosen { Image(systemName: "checkmark").font(.subheadline.weight(.heavy)) }
+                    Text(side.title).font(.body.weight(.bold))
                 }.foregroundStyle(chosen ? lime : .white)
             }
             .padding(.vertical, 8).padding(.horizontal, 6).frame(maxWidth: .infinity)
@@ -275,7 +275,7 @@ private struct SetupDiagram: View {
             context.draw(Text(Image(systemName: "flag.fill")).font(.system(size: 12)).foregroundColor(.white), at: at(0.88, 0.56))
             for (name, place) in [(tr("目标"), at(0.88, 0.78)), (tr("你"), at(0.3, 0.2)),
                                   (tr("手机"), side == .faceOn ? at(0.69, 0.9) : at(0.13, 0.66))] {
-                context.draw(Text(name).font(.system(size: 10)).foregroundColor(.white), at: place)
+                context.draw(Text(name).font(.system(size: 11, weight: .bold)).foregroundColor(.white), at: place)
             }
 
             context.stroke(line(at(0.42, 0.24), at(0.5, 0.44), at(0.58, 0.24)), with: .color(.white.opacity(0.7)), lineWidth: 3)
@@ -294,6 +294,12 @@ private struct SetupDiagram: View {
 private struct CameraScreen: View {
     @ObservedObject var model: PracticeModel
     private var recording: Bool { model.phase == .recording }
+
+    init(model: PracticeModel) {
+        self.model = model
+        // SwiftUI cannot change the weight of a segmented control's text.
+        UISegmentedControl.appearance().setTitleTextAttributes([.font: UIFont.systemFont(ofSize: 15, weight: .bold)], for: .normal)
+    }
 
     var body: some View {
         VStack(spacing: 8) {
@@ -332,25 +338,39 @@ private struct CameraScreen: View {
                     Text(clock(model.seconds)).monospacedDigit().bold()
                 }.modifier(Pill())
                 Spacer()
-                if !model.listening.isEmpty { Text(model.listening).font(.footnote).modifier(Pill()) }
+                if !model.listening.isEmpty { Text(model.listening).font(.footnote.weight(.semibold)).modifier(Pill()) }
             }
         } else {
             VStack(spacing: 10) {
+                setup
+                if model.ball == nil { hint }
+            }
+        }
+    }
+
+    private var setup: some View {
+        VStack(spacing: 10) {
+            HStack(spacing: 10) {
+                Button { model.leaveCamera() } label: { Image(systemName: "chevron.left") }
+                    .buttonStyle(Tool()).disabled(model.phase == .starting).accessibilityLabel(tr("返回"))
+                Spacer(minLength: 0)
                 HStack(spacing: 10) {
-                    Button { model.leaveCamera() } label: { Image(systemName: "chevron.left") }
-                        .buttonStyle(Tool()).disabled(model.phase == .starting).accessibilityLabel(tr("返回"))
                     Text(model.leftHanded ? tr("站好后右肩朝目标") : tr("站好后左肩朝目标"))
-                        .font(.footnote).lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: .infinity, alignment: .trailing)
+                        .font(.subheadline.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.6)
                     Picker(tr("惯用手"), selection: $model.leftHanded) {
                         Text(tr("右手")).tag(false)
                         Text(tr("左手")).tag(true)
-                    }.pickerStyle(.segmented).frame(width: 120).background(ink.opacity(0.34), in: Capsule())
-                }
-                places
+                    }.pickerStyle(.segmented).frame(width: 120)
+                }.padding(.leading, 14).background(ink.opacity(0.45), in: Capsule())
             }
-            // The panels are only a tint, so that the picture stays in view. The shadow keeps them readable in daylight.
-            .shadow(color: .black.opacity(0.7), radius: 3)
+            HStack(spacing: 10) {
+                ForEach(CameraSide.allCases, id: \.self) { side in
+                    PlaceButton(side: side, leftHanded: model.leftHanded, chosen: side == model.side) { model.side = side }
+                }
+            }
         }
+        // The panels are only a tint, so that the picture stays in view. The shadow keeps them readable in daylight.
+        .shadow(color: .black.opacity(0.7), radius: 3)
     }
 
     private var marks: some View {
@@ -365,18 +385,12 @@ private struct CameraScreen: View {
         }
     }
 
-    private var places: some View {
-        VStack(spacing: 8) {
-            HStack(spacing: 10) {
-                ForEach(CameraSide.allCases, id: \.self) { side in
-                    PlaceButton(side: side, leftHanded: model.leftHanded, chosen: side == model.side) { model.side = side }
-                }
-            }
-            if model.ball == nil {
-                Text(tr("点一下球，切得更准")).font(.subheadline.weight(.semibold)).foregroundStyle(lime)
-            }
-        }
-        .padding(8).background(ink.opacity(0.2), in: RoundedRectangle(cornerRadius: 24))
+    /// The one thing left to do before recording, so it is the one bright thing in the picture.
+    private var hint: some View {
+        Label(tr("点一下球，切得更准"), systemImage: "hand.tap.fill").font(.body.weight(.bold)).foregroundStyle(ink)
+            .padding(.horizontal, 18).frame(minHeight: 40).background(lime, in: Capsule())
+            .contentShape(Capsule()).onTapGesture {}
+            .transition(.scale(scale: 0.8).combined(with: .opacity))
     }
 }
 
