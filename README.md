@@ -27,9 +27,9 @@ Works face-on or from behind, right- or left-handed, in English or Chinese.
 ## How it works
 
 1. **Find:** the ball leaving its spot, the sound of impact, or a hand movement marks a possible shot.
-2. **Check:** the ball must sit still, then stay gone. Together with motion and sound, that decides if it was real, to screen out practice swings.
+2. **Check:** a ball near the tapped spot must vanish and leave bare ground, just as the hands come through. A ball still lying there afterwards means a practice swing, whatever was heard. A busy range is noisy, so sound only supports the rest.
 3. **Learn:** the clearest shots of the day tune the app, which then checks the unsure ones and long gaps again.
-4. **Cut:** each clip runs from about 1 second before the takeaway to 1 second after the finish.
+4. **Cut:** each clip runs from about 1 second before the takeaway to 1 second after the finish. After a good shot it runs on for as long as you stand and watch the ball.
 
 Everything runs on the phone, with no account and no upload. Sound is only used to find impact and hear your commands, and is never saved.
 
@@ -47,11 +47,15 @@ With a free Apple account, the app stops opening after 7 days. Press ⌘R again 
 
 ## Status
 
-v0.3 is a personal trial version. Everything except the camera and voice has been tried in the simulator. Accuracy at a real range is still to be tested.
+v0.3 is a personal trial version. On eight real practices, all of one right-handed golfer filmed from behind at night, it kept all 101 shots by itself and no practice swing, and asked about 13 clips that were no shots. Without any sound it kept 97. Every answer was checked against the video, but the app was tuned on these same recordings, so expect less elsewhere: in simulated practices it had never seen, it did worse (see [Tests](Tests/README.md)).
 
 Motion data is an estimate from one camera, so compare it only with your own swings from the same angle. The app does not track ball flight.
 
 Design details are in [SPEC.md](SPEC.md) (Chinese).
+
+## Tests
+
+`Tests/run.sh` runs the whole analysis and fails when it does worse than the recorded baseline. It uses real practices, which stay private, 3D practices drawn on the fly with random golfers, bays, light and phone positions, and the Blender videos of [RangeLab](https://github.com/from-idea-to-product/rangelab). Part of each is kept aside for `Tests/run.sh validate`, to see whether a change also helps where nobody tuned it. See [Tests/README.md](Tests/README.md) (Chinese).
 
 ## License
 

@@ -3,3 +3,8 @@
 build/
 DerivedData/
 xcuserdata/
+Tests/Practices/
+Tests/Fresh/
+Tests/Simulated/
+Tests/Blender/
+Tests/Results/

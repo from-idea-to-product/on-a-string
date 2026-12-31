@@ -1,0 +1,67 @@
+{
+  "ball: brightness after, in the shadow" : {
+    "high" : 115.45454788208008,
+    "low" : 86.25,
+    "middle" : 101.90909194946289
+  },
+  "ball: brightness before" : {
+    "high" : 174.0227279663086,
+    "low" : 149.59091186523438,
+    "middle" : 165.59091186523438
+  },
+  "ball: flicker at impact" : {
+    "high" : 16.441577911376953,
+    "low" : 10.526165008544922,
+    "middle" : 12.607168197631836
+  },
+  "ball: only the ball gone" : {
+    "high" : 9.45796460176991,
+    "low" : 5.66284693019344,
+    "middle" : 7.890663504189256
+  },
+  "ball: size before" : {
+    "high" : 18.5,
+    "low" : 7,
+    "middle" : 15
+  },
+  "ball: usual flicker" : {
+    "high" : 2.1756272315979004,
+    "low" : 1.310394287109375,
+    "middle" : 1.6774193048477173
+  },
+  "body: hands in view" : {
+    "high" : 0.9875,
+    "low" : 0,
+    "middle" : 0.975
+  },
+  "body: hips while watching" : {
+    "high" : 0.42669353154076894,
+    "low" : 0.34921241838900957,
+    "middle" : 0.3920900975934932
+  },
+  "body: torso length in the picture" : {
+    "high" : 0.2071907930471974,
+    "low" : 0.1974183158927163,
+    "middle" : 0.20217899730296118
+  },
+  "sound: hit above the background" : {
+    "high" : 23.75,
+    "low" : 13.625,
+    "middle" : 18.625
+  },
+  "swing: back, seconds" : {
+    "high" : 1.8000000000000114,
+    "low" : 0.6999999999999886,
+    "middle" : 1.1199999999999477
+  },
+  "swing: down, seconds" : {
+    "high" : 0.4999999999998863,
+    "low" : 0.339999999999975,
+    "middle" : 0.4200000000000017
+  },
+  "swing: shape" : {
+    "high" : 1,
+    "low" : 0.7476078062376639,
+    "middle" : 0.9726509325233927
+  }
+}
