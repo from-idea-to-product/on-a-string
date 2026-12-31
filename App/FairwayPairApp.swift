@@ -237,7 +237,8 @@ private struct PlaceButton: View {
                 }.foregroundStyle(chosen ? lime : .white)
             }
             .padding(.vertical, 8).padding(.horizontal, 6).frame(maxWidth: .infinity)
-            .background(.white.opacity(chosen ? 0.12 : 0.05), in: RoundedRectangle(cornerRadius: 16))
+            .background(chosen ? lime.opacity(0.12) : .clear, in: RoundedRectangle(cornerRadius: 16))
+            .background(ink.opacity(0.4), in: RoundedRectangle(cornerRadius: 16))
             .overlay { RoundedRectangle(cornerRadius: 16).strokeBorder(chosen ? lime : .clear, lineWidth: 2) }
             .contentShape(Rectangle())
         }
@@ -269,12 +270,12 @@ private struct SetupDiagram: View {
             let view = side == .faceOn ? line(phone, at(0.3, 0.06), at(0.7, 0.06)) : line(phone, at(0.68, 0.04), at(0.68, 0.8))
             context.fill(view, with: .color(lime.opacity(0.16)))
 
-            context.stroke(line(at(0.57, 0.62), at(0.8, 0.62)), with: .color(.secondary),
+            context.stroke(line(at(0.57, 0.62), at(0.8, 0.62)), with: .color(.white.opacity(0.8)),
                            style: StrokeStyle(lineWidth: 1.5, dash: [4, 3]))
             context.draw(Text(Image(systemName: "flag.fill")).font(.system(size: 12)).foregroundColor(.white), at: at(0.88, 0.56))
             for (name, place) in [(tr("目标"), at(0.88, 0.78)), (tr("你"), at(0.3, 0.2)),
                                   (tr("手机"), side == .faceOn ? at(0.69, 0.9) : at(0.13, 0.66))] {
-                context.draw(Text(name).font(.system(size: 10)).foregroundColor(.secondary), at: place)
+                context.draw(Text(name).font(.system(size: 10)).foregroundColor(.white), at: place)
             }
 
             context.stroke(line(at(0.42, 0.24), at(0.5, 0.44), at(0.58, 0.24)), with: .color(.white.opacity(0.7)), lineWidth: 3)
@@ -292,9 +293,6 @@ private struct SetupDiagram: View {
 
 private struct CameraScreen: View {
     @ObservedObject var model: PracticeModel
-    /// The explanation opens by itself only until the golfer has once gone on from it.
-    @AppStorage("knowsSetup") private var knowsSetup = false
-    @State private var explaining = false
     private var recording: Bool { model.phase == .recording }
 
     var body: some View {
@@ -317,21 +315,12 @@ private struct CameraScreen: View {
                 if recording {
                     Button(tr("结束练习")) { model.capture.end() }
                 } else {
-                    Button(tr("开始录制")) {
-                        understood()
-                        model.start()
-                    }.disabled(model.phase == .starting)
+                    Button(tr("开始录制")) { model.start() }.disabled(model.phase == .starting)
                 }
             }.buttonStyle(Primary()).padding(.horizontal, 16)
         }
         .padding(.bottom, 4)
-        .onAppear { explaining = !knowsSetup }
-        .onChange(of: model.ball?.x) { if model.ball != nil { understood() } }
-    }
-
-    private func understood() {
-        knowsSetup = true
-        withAnimation(.snappy) { explaining = false }
+        .animation(.snappy, value: model.ball == nil)
     }
 
     /// Everything to read stays up here, away from the ball.
@@ -347,28 +336,21 @@ private struct CameraScreen: View {
             }
         } else {
             VStack(spacing: 10) {
-                ZStack {
+                HStack(spacing: 10) {
                     Button { model.leaveCamera() } label: { Image(systemName: "chevron.left") }
                         .buttonStyle(Tool()).disabled(model.phase == .starting).accessibilityLabel(tr("返回"))
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    Button { withAnimation(.snappy) { explaining.toggle() } } label: {
-                        HStack(spacing: 6) {
-                            Text("\(model.side.title) · \(model.leftHanded ? tr("左手") : tr("右手"))")
-                            Image(systemName: "chevron.down").font(.footnote.weight(.bold)).rotationEffect(.degrees(explaining ? 180 : 0))
-                        }
-                    }.buttonStyle(Chip()).accessibilityHint(tr("机位"))
+                    Text(model.leftHanded ? tr("站好后右肩朝目标") : tr("站好后左肩朝目标"))
+                        .font(.footnote).lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: .infinity, alignment: .trailing)
+                    Picker(tr("惯用手"), selection: $model.leftHanded) {
+                        Text(tr("右手")).tag(false)
+                        Text(tr("左手")).tag(true)
+                    }.pickerStyle(.segmented).frame(width: 120).background(ink.opacity(0.34), in: Capsule())
                 }
-                if explaining {
-                    setup.transition(.opacity.combined(with: .move(edge: .top)))
-                } else if model.ball == nil {
-                    hint.modifier(Pill())
-                }
+                places
             }
+            // The panels are only a tint, so that the picture stays in view. The shadow keeps them readable in daylight.
+            .shadow(color: .black.opacity(0.7), radius: 3)
         }
-    }
-
-    private var hint: some View {
-        Text(tr("点一下球，切得更准")).font(.subheadline.weight(.semibold)).foregroundStyle(lime)
     }
 
     private var marks: some View {
@@ -383,27 +365,18 @@ private struct CameraScreen: View {
         }
     }
 
-    private var setup: some View {
-        VStack(spacing: 10) {
+    private var places: some View {
+        VStack(spacing: 8) {
             HStack(spacing: 10) {
                 ForEach(CameraSide.allCases, id: \.self) { side in
-                    PlaceButton(side: side, leftHanded: model.leftHanded, chosen: side == model.side) {
-                        model.side = side
-                        if model.ball != nil { understood() }
-                    }
+                    PlaceButton(side: side, leftHanded: model.leftHanded, chosen: side == model.side) { model.side = side }
                 }
             }
-            HStack(spacing: 12) {
-                Picker(tr("惯用手"), selection: $model.leftHanded) {
-                    Text(tr("右手")).tag(false)
-                    Text(tr("左手")).tag(true)
-                }.pickerStyle(.segmented).frame(width: 130)
-                Text(model.leftHanded ? tr("站好后右肩朝目标") : tr("站好后左肩朝目标"))
-                    .font(.footnote).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading)
+            if model.ball == nil {
+                Text(tr("点一下球，切得更准")).font(.subheadline.weight(.semibold)).foregroundStyle(lime)
             }
-            if model.ball == nil { hint }
         }
-        .padding(12).background(ink.opacity(0.9), in: RoundedRectangle(cornerRadius: 24))
+        .padding(8).background(ink.opacity(0.2), in: RoundedRectangle(cornerRadius: 24))
     }
 }
 
