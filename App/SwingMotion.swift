@@ -145,7 +145,6 @@ struct MotionNote: Identifiable {
     /// Above 1 the difference is larger than one phone camera's error.
     var weight: Double { abs(value - usual) / metric.noise }
     var stands: Bool { weight > 1 }
-    var headline: String { tr("坏球\(metric.comparison(value, with: usual))") }
 }
 
 /// Compares the golfer only with their own swings from the same session and camera position.
@@ -175,13 +174,11 @@ enum MotionReview {
         }.sorted { $0.weight > $1.weight }
     }
 
-    /// How the misses differ from the good ones, the clearest first. `value` is the misses, `usual` the good shots.
-    static func goodAgainstMiss(_ swings: [Swing]) -> [MotionNote] {
-        let kept = swings.filter { $0.state == .kept }
-        return Metric.allCases.compactMap { metric in
-            guard let miss = usual(kept.filter { $0.kind == .miss }, metric),
-                  let good = usual(kept.filter { $0.kind == .good }, metric) else { return nil }
-            return MotionNote(metric: metric, value: miss, usual: good)
+    /// How some shots differ from the rest, the clearest first. `value` is theirs, `usual` that of the rest.
+    static func contrast(_ some: [Swing], with rest: [Swing]) -> [MotionNote] {
+        Metric.allCases.compactMap { metric in
+            guard let value = usual(some, metric), let usual = usual(rest, metric) else { return nil }
+            return MotionNote(metric: metric, value: value, usual: usual)
         }.sorted { $0.weight > $1.weight }
     }
 }

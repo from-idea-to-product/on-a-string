@@ -54,6 +54,28 @@
         }
       }
     },
+    "%@的，动作没有明显差别" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@: no clear difference in motion"
+          }
+        }
+      }
+    },
+    "%@：其他 %@，这些 %@" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@: others %2$@, these %3$@"
+          }
+        }
+      }
+    },
     "%@：好球 %@，坏球 %@" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -264,17 +286,6 @@
         }
       }
     },
-    "不是你打的？" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Not your shot?"
-          }
-        }
-      }
-    },
     "不是我打的" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -282,6 +293,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Not my shot"
+          }
+        }
+      }
+    },
+    "不点也行" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Optional"
           }
         }
       }
@@ -315,6 +337,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "You"
+          }
+        }
+      }
+    },
+    "你说%@的，%@" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@: %2$@"
           }
         }
       }
@@ -415,6 +448,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Off"
+          }
+        }
+      }
+    },
+    "其他" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Others"
           }
         }
       }
@@ -606,6 +650,17 @@
         }
       }
     },
+    "动作不顺" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rough"
+          }
+        }
+      }
+    },
     "动作数据" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -749,6 +804,17 @@
         }
       }
     },
+    "只看没分的 %lld" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unrated only · %lld"
+          }
+        }
+      }
+    },
     "可用空间偏低，已停止录像。" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -811,6 +877,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Misses: %@"
+          }
+        }
+      }
+    },
+    "坏球，差在哪？" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Miss. What was off?"
           }
         }
       }
@@ -888,6 +965,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No clear difference between good shots and misses"
+          }
+        }
+      }
+    },
+    "好球，还差一点什么？" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Good. Anything off?"
           }
         }
       }
@@ -1343,6 +1431,17 @@
         }
       }
     },
+    "收起" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Done"
+          }
+        }
+      }
+    },
     "改名" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1383,6 +1482,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The video and its sound stay on this phone until you delete the practice. Keep the app on screen."
+          }
+        }
+      }
+    },
+    "方向偏" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Off line"
           }
         }
       }
@@ -1673,6 +1783,17 @@
         }
       }
     },
+    "没打远" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Short"
+          }
+        }
+      }
+    },
     "没有切到击球。打开右上角菜单里的原片，可以自己补上。" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1739,6 +1860,17 @@
         }
       }
     },
+    "满 3 杆，就告诉你差在哪" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mark 3 to see what sets them apart"
+          }
+        }
+      }
+    },
     "点一下画面里的球，识别会准很多。" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1746,17 +1878,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tap the ball in the picture. It helps a lot."
-          }
-        }
-      }
-    },
-    "球位已标好。确认全身和举杆最高点都在画面里。" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ball marked. Check that your whole body and the top of your swing are in view."
           }
         }
       }
@@ -1871,6 +1992,28 @@
         }
       }
     },
+    "看全部" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show all"
+          }
+        }
+      }
+    },
+    "看看%@的" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@"
+          }
+        }
+      }
+    },
     "看看好球和坏球" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1878,6 +2021,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "A good shot and a miss"
+          }
+        }
+      }
+    },
+    "确认全身和举杆最高点都在画面里。" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Check that your whole body and the top of your swing are in view."
           }
         }
       }
@@ -1904,17 +2058,6 @@
         }
       }
     },
-    "竖屏取景" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Set up"
-          }
-        }
-      }
-    },
     "第 %lld 杆" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1922,6 +2065,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Shot %lld"
+          }
+        }
+      }
+    },
+    "第 %lld 杆不是你打的？" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shot %lld is not yours?"
           }
         }
       }

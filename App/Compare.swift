@@ -91,16 +91,16 @@ struct Compare: View {
                     .padding(.horizontal, 14).padding(.vertical, 6).background(.thinMaterial, in: Capsule())
             }
             HStack {
-                label(a, choices: model.kept.filter { $0.kind == .good }) { left = $0; lesson = nil }
+                label(a) { left = $0; lesson = nil }
                 Spacer()
-                label(b, choices: model.kept.filter { $0.kind != .good }) { right = $0; lesson = nil }
+                label(b) { right = $0; lesson = nil }
             }
         }
     }
 
-    private func label(_ side: Side, choices: [Swing], choose: @escaping (UUID) -> Void) -> some View {
+    private func label(_ side: Side, choose: @escaping (UUID) -> Void) -> some View {
         SteadyMenu(key: name(side.swing)) {
-            ForEach(choices.filter { $0.impact != nil }) { swing in
+            ForEach(model.kept.filter { $0.impact != nil && ($0.kind == .good) == (side.swing.kind == .good) }) { swing in
                 Button("\(name(swing)) · \(clock(swing.moment))") { choose(swing.id) }
             }
         } label: {

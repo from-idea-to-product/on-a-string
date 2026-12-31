@@ -12,6 +12,15 @@ enum CameraSide: String, Codable, CaseIterable {
     var title: String { tr(saved: rawValue) }
 }
 
+/// What the golfer felt was off, whether the shot was good or not. The camera sees neither distance nor direction.
+enum Flaw: String, Codable, CaseIterable {
+    case motion = "动作不顺"
+    case distance = "没打远"
+    case direction = "方向偏"
+
+    var title: String { tr(saved: rawValue) }
+}
+
 /// What the golfer tells the app before recording.
 struct PracticeSetup: Codable {
     var side = CameraSide.faceOn
@@ -40,7 +49,11 @@ struct Swing: Identifiable, Codable {
     let clues: [String]
     /// The verdict spoken or tapped on the range. It never changes, `kind` can.
     var called: ShotKind?
-    var kind: ShotKind?
+    var kind: ShotKind? {
+        didSet { if kind != oldValue { flaws = nil } }
+    }
+    /// In the order of `Flaw`. Missing in practices from before there were any.
+    private(set) var flaws: [Flaw]?
     let motion: SwingMotion?
 
     init(impact: Double?, start: Double, end: Double, state: SwingState, clues: [String],
@@ -59,6 +72,12 @@ struct Swing: Identifiable, Codable {
     }
 
     var moment: Double { impact ?? end }
+
+    func has(_ flaw: Flaw) -> Bool { flaws?.contains(flaw) == true }
+
+    mutating func toggle(_ flaw: Flaw) {
+        flaws = Flaw.allCases.filter { has($0) != ($0 == flaw) }
+    }
 
     func covers(_ time: Double) -> Bool { start <= time && time <= end }
 

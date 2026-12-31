@@ -11,6 +11,13 @@ struct ShareItem: Identifiable {
     let url: URL
 }
 
+/// How some shots differ from the rest, and two of them that show it, the usual one on the left.
+struct Contrast {
+    let notes: [MotionNote]
+    let pair: (left: Swing, right: Swing)?
+    var clearest: MotionNote? { notes.first(where: \.stands) }
+}
+
 @MainActor final class PracticeModel: ObservableObject {
     @Published var phase: Phase = .setup
     @Published private(set) var rounds: [Round] = []
@@ -230,30 +237,38 @@ struct ShareItem: Identifiable {
 
     /// The nearest shot of the other kind, good on the left. Only shots with a known impact can be lined up.
     func pair(for swing: Swing) -> (left: Swing, right: Swing)? {
-        guard let impact = swing.impact, swing.state == .kept else { return nil }
+        guard swing.impact != nil, swing.state == .kept else { return nil }
         let other: ShotKind = swing.kind == .good ? .miss : .good
-        let match = kept.filter { $0.kind == other && $0.impact != nil && $0.id != swing.id }
-            .min { abs($0.moment - impact) < abs($1.moment - impact) }
+        let match = Self.nearest(kept.filter { $0.kind == other && $0.id != swing.id }, to: swing)
         return match.map { swing.kind == .good ? (swing, $0) : ($0, swing) }
     }
 
-    /// A good shot and a miss, both close to what is usual, between which the clearest difference can be seen.
-    var typicalPair: (left: Swing, right: Swing)? {
-        let shots = kept.filter { $0.impact != nil }
-        func nearest(_ swings: [Swing], to value: Double, _ metric: Metric) -> Swing? {
-            func distance(_ swing: Swing) -> Double { swing.motion?.values[metric].map { abs($0 - value) } ?? .infinity }
-            return swings.min { distance($0) < distance($1) }
+    /// The misses against the good shots, or the shots with one flaw against all others that were rated.
+    func contrast(_ flaw: Flaw? = nil) -> Contrast {
+        let rated = kept.filter { $0.kind != nil }
+        func odd(_ swing: Swing) -> Bool { flaw.map(swing.has) ?? (swing.kind == .miss) }
+        let some = rated.filter(odd), rest = rated.filter { !odd($0) }
+        let notes = MotionReview.contrast(some, with: rest)
+        let nearby = some.last { $0.impact != nil }.flatMap { last in Self.nearest(rest, to: last).map { ($0, last) } }
+        return Contrast(notes: notes, pair: notes.first(where: \.stands).flatMap { Self.pair(rest, some, showing: $0) } ?? nearby)
+    }
+
+    private static func nearest(_ swings: [Swing], to swing: Swing) -> Swing? {
+        swings.filter { $0.impact != nil }.min { abs($0.moment - swing.moment) < abs($1.moment - swing.moment) }
+    }
+
+    /// One of each, both close to what is usual, between which the difference can be seen.
+    private static func pair(_ rest: [Swing], _ some: [Swing], showing note: MotionNote) -> (left: Swing, right: Swing)? {
+        func nearest(_ swings: [Swing], to value: Double) -> Swing? {
+            func distance(_ swing: Swing) -> Double { swing.motion?.values[note.metric].map { abs($0 - value) } ?? .infinity }
+            return swings.filter { $0.impact != nil }.min { distance($0) < distance($1) }
         }
-        if let note = MotionReview.goodAgainstMiss(swings).first(where: \.stands),
-           let good = nearest(shots.filter { $0.kind == .good }, to: note.usual, note.metric),
-           let usual = good.motion?.values[note.metric] {
-            let telling = shots.filter { swing in
-                guard swing.kind == .miss, let value = swing.motion?.values[note.metric] else { return false }
-                return MotionNote(metric: note.metric, value: value, usual: usual).stands && (value > usual) == (note.value > note.usual)
-            }
-            if let miss = nearest(telling, to: note.value, note.metric) { return (good, miss) }
+        guard let left = nearest(rest, to: note.usual), let usual = left.motion?.values[note.metric] else { return nil }
+        let telling = some.filter { swing in
+            guard let value = swing.motion?.values[note.metric] else { return false }
+            return MotionNote(metric: note.metric, value: value, usual: usual).stands && (value > usual) == (note.value > note.usual)
         }
-        return shots.last { $0.kind == .miss }.flatMap(pair)
+        return nearest(telling, to: note.value).map { (left, $0) }
     }
 
     func update(_ swing: Swing) {

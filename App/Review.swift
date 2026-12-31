@@ -8,17 +8,11 @@ enum Stop: Hashable {
     case compare(left: UUID, right: UUID, lesson: Metric? = nil)
 }
 
-private enum Filter: Hashable, CaseIterable {
-    case all, unrated, good, miss
+private enum Filter: Hashable {
+    case all, unrated, kind(ShotKind), flaw(ShotKind, Flaw)
 
-    func name(_ count: Int) -> String {
-        switch self {
-        case .all: return tr("全部 \(count)")
-        case .unrated: return tr("没分 \(count)")
-        case .good: return "\(ShotKind.good.title) \(count)"
-        case .miss: return "\(ShotKind.miss.title) \(count)"
-        }
-    }
+    var isKind: Bool { if case .kind = self { true } else { false } }
+    var flaw: Flaw? { if case .flaw(_, let flaw) = self { flaw } else { nil } }
 }
 
 struct Review: View {
@@ -54,8 +48,8 @@ struct Review: View {
         switch filter {
         case .all: return model.pending + model.kept
         case .unrated: return model.unrated
-        case .good: return model.kept.filter { $0.kind == .good }
-        case .miss: return model.kept.filter { $0.kind == .miss }
+        case .kind(let kind): return model.kept.filter { $0.kind == kind }
+        case .flaw(let kind, let flaw): return model.kept.filter { $0.kind == kind && $0.has(flaw) }
         }
     }
 
@@ -65,18 +59,18 @@ struct Review: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     if !model.notice.isEmpty { Text(model.notice).font(.footnote).foregroundStyle(amber).padding(.horizontal, 4) }
-                    if let pair = model.typicalPair {
-                        let notes = MotionReview.goodAgainstMiss(model.swings)
+                    let contrast = model.contrast(only.flaw)
+                    if let pair = contrast.pair {
                         Button {
-                            path.append(.compare(left: pair.left.id, right: pair.right.id, lesson: notes.first(where: \.stands)?.metric))
+                            path.append(.compare(left: pair.left.id, right: pair.right.id, lesson: contrast.clearest?.metric))
                         } label: {
-                            Lesson(movie: round.movie, part: model.focus.body, pair: pair, notes: notes)
+                            Lesson(movie: round.movie, part: model.focus.body, contrast: contrast, pair: pair, flaw: only.flaw)
                         }.buttonStyle(.plain)
                     }
                     if model.pending.isEmpty, model.kept.isEmpty {
                         Text(tr("没有切到击球。打开右上角菜单里的原片，可以自己补上。")).foregroundStyle(.secondary)
                     } else {
-                        filters
+                        if model.kept.contains(where: { $0.flaws?.isEmpty == false }) { flawFilters } else { filters }
                     }
                     LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 3), spacing: 8) {
                         ForEach(swings(only)) { swing in
@@ -110,17 +104,47 @@ struct Review: View {
 
     private var filters: some View {
         HStack(spacing: 0) {
-            ForEach(Filter.allCases, id: \.self) { filter in
-                Button { only = filter } label: {
-                    Text(filter.name(filter == .all ? model.kept.count : swings(filter).count))
-                        .font(.subheadline.weight(.semibold)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
-                        .padding(.horizontal, 6).frame(maxWidth: .infinity, minHeight: 44)
-                        .background(only == filter ? .white : .clear, in: Capsule())
-                        .foregroundStyle(only == filter ? ink : .white)
-                        .contentShape(Capsule())
-                }.buttonStyle(.plain).accessibilityAddTraits(only == filter ? .isSelected : [])
-            }
+            choice(tr("全部 \(model.kept.count)"), .all)
+            choice(tr("没分 \(model.unrated.count)"), .unrated)
+            ForEach(ShotKind.allCases, id: \.self) { choice("\($0.title) \(swings(.kind($0)).count)", .kind($0)) }
         }.padding(4).background(Color.quiet, in: Capsule())
+    }
+
+    /// Good shots and misses with what was off in each. Tapping the chosen one again shows everything.
+    private var flawFilters: some View {
+        VStack(spacing: 10) {
+            ForEach(ShotKind.allCases, id: \.self) { kind in
+                HStack(spacing: 6) {
+                    choice("\(kind.title) \(swings(.kind(kind)).count)", .kind(kind), plain: kind.tint)
+                    ForEach(Flaw.allCases, id: \.self) { flaw in
+                        choice("\(flaw.title) \(swings(.flaw(kind, flaw)).count)", .flaw(kind, flaw), plain: .quiet)
+                    }
+                }
+            }
+            HStack {
+                Text(tr("\(swings(only).count) 杆")).foregroundStyle(.secondary)
+                Spacer()
+                if only != .all {
+                    Button { only = .all } label: { Text(tr("看全部")).frame(minHeight: 44).contentShape(Rectangle()) }
+                } else if !model.unrated.isEmpty {
+                    Button { only = .unrated } label: {
+                        Text(tr("只看没分的 \(model.unrated.count)")).frame(minHeight: 44).contentShape(Rectangle())
+                    }
+                }
+            }.font(.subheadline).monospacedDigit().padding(.horizontal, 4).frame(minHeight: 44).padding(.vertical, -6)
+        }
+    }
+
+    private func choice(_ name: String, _ filter: Filter, plain: Color? = nil) -> some View {
+        let on = only == filter
+        return Button { only = on && plain != nil ? .all : filter } label: {
+            Text(name).font(plain == nil ? .subheadline.weight(.semibold) : .footnote.weight(.semibold))
+                .monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
+                .padding(.horizontal, 6).frame(maxWidth: .infinity, minHeight: 44)
+                .background(on ? .white : plain ?? .clear, in: Capsule())
+                .foregroundStyle(on || filter.isKind && plain != nil ? ink : .white)
+                .contentShape(Capsule())
+        }.buttonStyle(.plain).accessibilityAddTraits(on ? .isSelected : [])
     }
 
     @ViewBuilder private var mainButton: some View {
@@ -136,7 +160,7 @@ struct Review: View {
     }
 
     @ViewBuilder private var shareChoices: some View {
-        if let pair = model.typicalPair {
+        if let pair = model.contrast().pair {
             Button(tr("一好一坏，左右对比")) { Task { await model.export(pair.left, beside: pair.right) } }
         }
         Button(tr("全部 \(model.kept.count) 杆，连成一段")) { Task { await model.export(model.kept) } }
@@ -177,31 +201,24 @@ struct MainBar<Content: View>: View {
     }
 }
 
-/// What the misses do differently, with one of each kind at impact.
+/// What the misses, or the shots with one flaw, do differently, with one of each at impact.
 private struct Lesson: View {
     let movie: URL
     let part: CGRect
+    let contrast: Contrast
     let pair: (left: Swing, right: Swing)
-    let notes: [MotionNote]
+    let flaw: Flaw?
 
     var body: some View {
         VStack(spacing: 0) {
             HStack(spacing: 2) {
-                picture(pair.left)
-                picture(pair.right)
+                picture(pair.left, flaw == nil ? ShotKind.good.title : tr("其他"), flaw == nil ? lime : ink.opacity(0.82))
+                picture(pair.right, flaw?.title ?? ShotKind.miss.title, flaw == nil ? amber : .white)
             }
             HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 4) {
-                    if let note = notes.first(where: \.stands) {
-                        Text(note.headline).font(.title3.bold())
-                        Text(tr("\(note.metric.title)：好球 \(note.metric.text(note.usual))，坏球 \(note.metric.text(note.value))"))
-                            .font(.subheadline).foregroundStyle(.secondary)
-                    } else {
-                        Text(notes.isEmpty ? tr("看看好球和坏球") : tr("好球和坏球没有明显差别")).font(.title3.bold())
-                        if notes.isEmpty {
-                            Text(tr("好坏各满 3 杆，就告诉你差在哪")).font(.subheadline).foregroundStyle(.secondary)
-                        }
-                    }
+                    Text(headline).font(.title3.bold())
+                    if let detail { Text(detail).font(.subheadline).foregroundStyle(.secondary) }
                 }
                 Spacer(minLength: 0)
                 Image(systemName: "chevron.right").fontWeight(.bold)
@@ -210,13 +227,29 @@ private struct Lesson: View {
         .background(Color.quiet).clipShape(RoundedRectangle(cornerRadius: 26)).contentShape(Rectangle())
     }
 
-    private func picture(_ swing: Swing) -> some View {
+    private var headline: String {
+        if let note = contrast.clearest {
+            let difference = note.metric.comparison(note.value, with: note.usual)
+            return flaw.map { tr("你说\($0.title)的，\(difference)") } ?? tr("坏球\(difference)")
+        }
+        if contrast.notes.isEmpty { return flaw.map { tr("看看\($0.title)的") } ?? tr("看看好球和坏球") }
+        return flaw.map { tr("\($0.title)的，动作没有明显差别") } ?? tr("好球和坏球没有明显差别")
+    }
+
+    private var detail: String? {
+        if let note = contrast.clearest {
+            let title = note.metric.title, usual = note.metric.text(note.usual), value = note.metric.text(note.value)
+            return flaw == nil ? tr("\(title)：好球 \(usual)，坏球 \(value)") : tr("\(title)：其他 \(usual)，这些 \(value)")
+        }
+        if contrast.notes.isEmpty { return flaw == nil ? tr("好坏各满 3 杆，就告诉你差在哪") : tr("满 3 杆，就告诉你差在哪") }
+        return nil
+    }
+
+    private func picture(_ swing: Swing, _ name: String, _ tint: Color) -> some View {
         Still(movie: movie, time: swing.moment, part: part).frame(height: 180)
             .overlay(alignment: .topLeading) {
-                if let kind = swing.kind {
-                    Text(kind.title).font(.footnote.bold()).foregroundStyle(ink)
-                        .padding(.horizontal, 12).padding(.vertical, 5).background(kind.tint, in: Capsule()).padding(10)
-                }
+                Text(name).font(.footnote.bold()).foregroundStyle(tint == ink.opacity(0.82) ? .white : ink)
+                    .padding(.horizontal, 12).padding(.vertical, 5).background(tint, in: Capsule()).padding(10)
             }
     }
 }
