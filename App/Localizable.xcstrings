@@ -369,7 +369,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Check %lld possible shots first"
+            "value" : "Check possible shots first · %lld"
           }
         }
       }

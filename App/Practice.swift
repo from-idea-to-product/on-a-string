@@ -101,7 +101,7 @@ struct Round: Identifiable, Hashable {
     }
 
     var heading: String {
-        [recent, began?.formatted(Self.format.month().day().weekday())].compactMap { $0 }.joined(separator: " ")
+        [recent, began?.formatted(Self.format.month().day().weekday())].compactMap { $0 }.joined(separator: " · ")
     }
     var hasMovie: Bool { FileManager.default.fileExists(atPath: movie.path) }
     var size: Int { (try? FileManager.default.attributesOfItem(atPath: movie.path)[.size] as? Int) ?? 0 }
