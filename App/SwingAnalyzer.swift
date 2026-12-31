@@ -109,13 +109,13 @@ struct SwingAnalyzer {
                       ball: Point?, duration: Double, progress: @escaping (Double) -> Void) async throws
         -> (looks: [(time: Double, look: SwingLook)], trusted: Bool) {
         let stance = Stance(poses), live = places.map { Coarse(near: $0.time, poses) }
-        func body(_ i: Int, _ seen: BallLook, often: Bool) throws -> SwingLook {
+        @Sendable func body(_ i: Int, _ seen: BallLook, often: Bool) throws -> SwingLook {
             try recall("body", places[i].time, Point(x: seen.exit?.time ?? 0, y: often ? 1 : 0)) {
                 try look(frames, near: places[i], ball: seen, at: ball, live: live[i], often: often, poses: poses, stance: stance, duration: duration)
             }
         }
         let (clear, found) = AsyncStream.makeStream(of: (place: Int, ball: BallLook).self)
-        async let early = each(clear, atOnce: 3) { ($0.place, try body($0.place, $0.ball, often: false)) }
+        async let early = each(clear, atOnce: 5) { ($0.place, try body($0.place, $0.ball, often: false)) }
 
         var seen = places.map { _ in BallLook() }, exits: [(time: Double, place: Int)] = []
         func watchBall(_ some: [Int], done share: Double) async throws {
@@ -151,7 +151,7 @@ struct SwingAnalyzer {
             seen[i].exit.flatMap { exit in exits.first { abs($0.time - exit.time) < 0.07 } }.map(\.place).flatMap { $0 == i ? nil : $0 }
         }
         func isTwin(_ i: Int) -> Bool { trusted && twin(i) != nil }
-        try await each(AsyncStream(rest), atOnce: 3) { try body($0, seen[$0], often: !trusted) } done: { count, place, look in
+        try await each(AsyncStream(rest), atOnce: 5) { try body($0, seen[$0], often: !trusted) } done: { count, place, look in
             looks[place] = look
             progress(0.7 + 0.3 * Double(count) / Double(rest.count))
         }
