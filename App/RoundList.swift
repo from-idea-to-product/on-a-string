@@ -7,6 +7,7 @@ struct RoundList: View {
     @State private var deleting: Round?
 
     @State private var digests: [String: RoundDigest] = [:]
+    @State private var showsProgress = false
 
     /// The practices of each day, newest first.
     private var days: [[Round]] {
@@ -17,14 +18,19 @@ struct RoundList: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 HStack {
-                    Text(tr("练习")).font(.system(size: 32, weight: .bold)).padding(.leading, 4)
+                    tab(tr("练习"), progress: false).padding(.leading, 4)
+                    tab(tr("进步"), progress: true).padding(.leading, 10)
                     Spacer()
                     SettingsMenu()
                 }
                 Notice(model: model)
-                ForEach(days, id: \.first?.dayID) { day in
-                    heading(day).padding(.top, 6)
-                    ForEach(day) { row($0) }
+                if showsProgress {
+                    ProgressPage(model: model)
+                } else {
+                    ForEach(days, id: \.first?.dayID) { day in
+                        heading(day).padding(.top, 6)
+                        ForEach(day) { row($0) }
+                    }
                 }
             }
             .padding(.horizontal, 16).padding(.top, 8).padding(.bottom, 16)
@@ -52,6 +58,14 @@ struct RoundList: View {
         } message: { round in
             Text(tr("原片、切好的每一杆和标记都会永久删除，释放 \(fileSize(round.size))。已存到相册的不受影响。"))
         }
+    }
+
+    private func tab(_ name: String, progress: Bool) -> some View {
+        let on = showsProgress == progress
+        return Button { showsProgress = progress } label: {
+            Text(name).font(.system(size: 32, weight: .bold)).lineLimit(1).minimumScaleFactor(0.6)
+                .foregroundStyle(on ? .white : .white.opacity(0.45)).frame(minHeight: 44).contentShape(Rectangle())
+        }.buttonStyle(.plain).accessibilityAddTraits(on ? [.isHeader, .isSelected] : [])
     }
 
     private func heading(_ day: [Round]) -> some View {

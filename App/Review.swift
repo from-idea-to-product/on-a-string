@@ -20,6 +20,7 @@ struct Review: View {
     let round: Round
     @State private var path: [Stop] = []
     @State private var only = Filter.all
+    @State private var picked: Club?
     @State private var length = 0.0
     @State private var hasSound = false
 
@@ -44,12 +45,21 @@ struct Review: View {
         .alert(model.problem ?? "", isPresented: $model.problem.isPresent) { Button(tr("好")) {} }
     }
 
+    /// In the order they were used. Nil stands for shots whose club nobody noted.
+    private var clubs: [Club?] {
+        model.kept.reduce(into: []) { if !$0.contains($1.club) { $0.append($1.club) } }
+    }
+
+    /// Clubs swing differently, so this page shows one at a time.
+    private var club: Club? { clubs.contains(picked) ? picked : clubs.first ?? nil }
+    private var kept: [Swing] { clubs.count > 1 ? model.kept.filter { $0.club == club } : model.kept }
+
     private func swings(_ filter: Filter) -> [Swing] {
         switch filter {
-        case .all: return model.pending + model.kept
-        case .unrated: return model.unrated
-        case .kind(let kind): return model.kept.filter { $0.kind == kind }
-        case .flaw(let kind, let flaw): return model.kept.filter { $0.kind == kind && $0.has(flaw) }
+        case .all: return model.pending + kept
+        case .unrated: return kept.filter { $0.kind == nil }
+        case .kind(let kind): return kept.filter { $0.kind == kind }
+        case .flaw(let kind, let flaw): return kept.filter { $0.kind == kind && $0.has(flaw) }
         }
     }
 
@@ -59,7 +69,15 @@ struct Review: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     if !model.notice.isEmpty { Text(model.notice).font(.footnote).foregroundStyle(amber).padding(.horizontal, 4) }
-                    let contrast = model.contrast(only.flaw)
+                    if clubs.count > 1 {
+                        ChipRow(names: clubs.map { club in
+                            (club, [club?.title ?? tr("没记球杆"), tr("\(model.kept.filter { $0.club == club }.count) 杆")].joined(separator: " · "))
+                        }, chosen: club) {
+                            picked = $0
+                            only = .all
+                        }
+                    }
+                    let contrast = model.contrast(only.flaw, among: kept)
                     if let pair = contrast.pair {
                         Button {
                             path.append(.compare(left: pair.left.id, right: pair.right.id, lesson: contrast.clearest?.metric))
@@ -70,7 +88,7 @@ struct Review: View {
                     if model.pending.isEmpty, model.kept.isEmpty {
                         Text(tr("没有切到击球。打开右上角菜单里的原片，可以自己补上。")).foregroundStyle(.secondary)
                     } else {
-                        if model.kept.contains(where: { $0.flaws?.isEmpty == false }) { flawFilters } else { filters }
+                        if kept.contains(where: { $0.flaws?.isEmpty == false }) { flawFilters } else { filters }
                     }
                     LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 3), spacing: 8) {
                         ForEach(swings(only)) { swing in
@@ -104,8 +122,8 @@ struct Review: View {
 
     private var filters: some View {
         HStack(spacing: 0) {
-            choice(tr("全部 \(model.kept.count)"), .all)
-            choice(tr("没分 \(model.unrated.count)"), .unrated)
+            choice(tr("全部 \(kept.count)"), .all)
+            choice(tr("没分 \(swings(.unrated).count)"), .unrated)
             ForEach(ShotKind.allCases, id: \.self) { choice("\($0.title) \(swings(.kind($0)).count)", .kind($0)) }
         }.padding(4).background(Color.quiet, in: Capsule())
     }
@@ -126,9 +144,9 @@ struct Review: View {
                 Spacer()
                 if only != .all {
                     Button { only = .all } label: { Text(tr("看全部")).frame(minHeight: 44).contentShape(Rectangle()) }
-                } else if !model.unrated.isEmpty {
+                } else if !swings(.unrated).isEmpty {
                     Button { only = .unrated } label: {
-                        Text(tr("只看没分的 \(model.unrated.count)")).frame(minHeight: 44).contentShape(Rectangle())
+                        Text(tr("只看没分的 \(swings(.unrated).count)")).frame(minHeight: 44).contentShape(Rectangle())
                     }
                 }
             }.font(.subheadline).monospacedDigit().padding(.horizontal, 4).frame(minHeight: 44).padding(.vertical, -6)
@@ -160,7 +178,7 @@ struct Review: View {
     }
 
     @ViewBuilder private var shareChoices: some View {
-        if let pair = model.contrast().pair {
+        if let pair = model.contrast(among: kept).pair {
             Button(tr("一好一坏，左右对比")) { Task { await model.export(pair.left, beside: pair.right) } }
         }
         Button(tr("全部 \(model.kept.count) 杆，连成一段")) { Task { await model.export(model.kept) } }

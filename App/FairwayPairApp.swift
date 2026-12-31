@@ -293,6 +293,7 @@ private struct SetupDiagram: View {
 
 private struct CameraScreen: View {
     @ObservedObject var model: PracticeModel
+    @State private var choosing = false
     private var recording: Bool { model.phase == .recording }
 
     init(model: PracticeModel) {
@@ -314,19 +315,45 @@ private struct CameraScreen: View {
                     }
                 }
                 .overlay(alignment: .top) { header.padding(12) }
-                .overlay(alignment: .bottom) { if recording { marks.padding(12) } }
+                .overlay(alignment: .bottom) {
+                    if choosing {
+                        ClubPicker(model: model, chosen: model.club) { club in
+                            model.take(club)
+                            choosing = false
+                        }
+                        .padding(10).background(ink.opacity(0.5), in: RoundedRectangle(cornerRadius: 26)).padding(12)
+                    } else if recording {
+                        marks.padding(12)
+                    }
+                }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             if !model.notice.isEmpty { Text(model.notice).font(.caption).foregroundStyle(amber).padding(.horizontal, 16) }
-            Group {
-                if recording {
-                    Button(tr("结束练习")) { model.capture.end() }
-                } else {
-                    Button(tr("开始录制")) { model.start() }.disabled(model.phase == .starting)
+            HStack(spacing: 10) {
+                Button { choosing.toggle() } label: {
+                    HStack(spacing: 7) {
+                        Text(model.club?.title ?? tr("选球杆")).lineLimit(1)
+                        Image(systemName: "chevron.up").font(.footnote.weight(.heavy)).rotationEffect(.degrees(choosing ? 180 : 0))
+                    }
+                    .font(.headline.weight(.bold)).padding(.horizontal, 18).frame(minHeight: 56)
+                    .background(Color.quiet, in: RoundedRectangle(cornerRadius: 17)).contentShape(Rectangle())
                 }
-            }.buttonStyle(Primary()).padding(.horizontal, 16)
+                .buttonStyle(.plain).fixedSize().accessibilityHint(tr("换球杆"))
+                Group {
+                    if recording {
+                        Button(tr("结束练习")) { model.capture.end() }
+                    } else {
+                        Button(tr("开始录制")) {
+                            choosing = false
+                            model.start()
+                        }
+                    }
+                }.buttonStyle(Primary())
+            }.disabled(model.phase == .starting).padding(.horizontal, 16)
         }
         .padding(.bottom, 4)
         .animation(.snappy, value: model.ball == nil)
+        .animation(.snappy, value: choosing)
+        .onChange(of: model.ball?.x) { choosing = false }
     }
 
     /// Everything to read stays up here, away from the ball.

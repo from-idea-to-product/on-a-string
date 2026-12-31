@@ -65,6 +65,17 @@
         }
       }
     },
+    "%@，好球 %@" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, %2$@ good"
+          }
+        }
+      }
+    },
     "%@：其他 %@，这些 %@" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -83,6 +94,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@: good %2$@, misses %3$@"
+          }
+        }
+      }
+    },
+    "%lld 天" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld day"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld days"
+                }
+              }
+            }
           }
         }
       }
@@ -117,6 +151,105 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$lld practices · %2$lld shots"
+          }
+        }
+      }
+    },
+    "3 号木" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "3-wood"
+          }
+        }
+      }
+    },
+    "4 号铁" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "4-iron"
+          }
+        }
+      }
+    },
+    "5 号木" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "5-wood"
+          }
+        }
+      }
+    },
+    "5 号铁" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "5-iron"
+          }
+        }
+      }
+    },
+    "6 号铁" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "6-iron"
+          }
+        }
+      }
+    },
+    "7 号铁" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "7-iron"
+          }
+        }
+      }
+    },
+    "8 号铁" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "8-iron"
+          }
+        }
+      }
+    },
+    "9 号铁" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "9-iron"
+          }
+        }
+      }
+    },
+    "一号木" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Driver"
           }
         }
       }
@@ -330,6 +463,17 @@
         }
       }
     },
+    "从现在起，%@" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "From now on: %@"
+          }
+        }
+      }
+    },
     "你" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -448,6 +592,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Others"
+          }
+        }
+      }
+    },
+    "其他球杆" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Other clubs"
+          }
+        }
+      }
+    },
+    "再练 %lld 天，就能看变化" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld more day to see a change"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld more days to see a change"
+                }
+              }
+            }
           }
         }
       }
@@ -826,6 +1004,17 @@
         }
       }
     },
+    "后面几杆一起改" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "And the shots after it"
+          }
+        }
+      }
+    },
     "和平时一样" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -936,6 +1125,17 @@
         }
       }
     },
+    "好球从 %lld 成到 %lld 成" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Good shots: %1$lld in 10 → %2$lld in 10"
+          }
+        }
+      }
+    },
     "好球和坏球没有明显差别" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -943,6 +1143,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No clear difference between good shots and misses"
+          }
+        }
+      }
+    },
+    "好球还看不出变化" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No clear change yet"
           }
         }
       }
@@ -1020,6 +1231,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Export with sound"
+          }
+        }
+      }
+    },
+    "左右对比第一天和 %@" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compare the first day with %@"
           }
         }
       }
@@ -1163,6 +1385,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The recording did not finish."
+          }
+        }
+      }
+    },
+    "录制前选好球杆，这里就会按球杆记下你的变化。\n以前的练习也能补：打开一杆，点上面的“第 1 杆”，选球杆。" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pick your club before recording, and this page follows how you change with it.\nOlder practices work too: open a shot, tap “Shot 1” at the top and pick the club."
           }
         }
       }
@@ -1343,6 +1576,17 @@
         }
       }
     },
+    "挖起杆 P" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wedge"
+          }
+        }
+      }
+    },
     "换一杆" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1350,6 +1594,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pick another shot"
+          }
+        }
+      }
+    },
+    "换球杆" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Change the club"
           }
         }
       }
@@ -1695,6 +1950,28 @@
         }
       }
     },
+    "每 10 杆里" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Out of 10 shots"
+          }
+        }
+      }
+    },
+    "每天至少给 3 杆分好坏，这一天才算数。" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A day counts once 3 of its shots are rated."
+          }
+        }
+      }
+    },
     "比平时%@" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1702,6 +1979,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ than usual"
+          }
+        }
+      }
+    },
+    "沙杆 S" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sand"
           }
         }
       }
@@ -1790,6 +2078,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No body was recognised, so shots were cut by sound and ball only. Keep your whole body in view next time."
+          }
+        }
+      }
+    },
+    "没记球杆" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No club"
           }
         }
       }
@@ -2043,6 +2342,39 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Shot %1$lld, %2$@"
+          }
+        }
+      }
+    },
+    "第一天" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "First day"
+          }
+        }
+      }
+    },
+    "第一天 %@" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "First day %@"
+          }
+        }
+      }
+    },
+    "第一天，好球 %lld 成" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "First day: %lld in 10 good"
           }
         }
       }
@@ -2377,6 +2709,28 @@
         }
       }
     },
+    "进步" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Progress"
+          }
+        }
+      }
+    },
+    "选球杆" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Club"
+          }
+        }
+      }
+    },
     "都分好了" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2384,6 +2738,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "All rated"
+          }
+        }
+      }
+    },
+    "铁木杆" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hybrid"
           }
         }
       }

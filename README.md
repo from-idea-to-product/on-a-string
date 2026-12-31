@@ -26,8 +26,10 @@ Screenshots are from the iOS simulator with an animated demo golfer and sample n
 
 **Learn**
 - **What sets your misses apart:** each practice opens with the clearest difference between your good shots and your misses.
+- **One club at a time:** pick the club before you start, or fix it afterwards. Shots are only compared with others hit with the same club.
+- **Progress:** for each club, your first day next to your latest, how many shots were good, and whether the change is more than luck.
 - **What your feeling looks like:** pick a tag, such as rough, to see those shots and how they differ from the rest.
-- **Side-by-side compare:** two shots lined up at impact, with the numbers next to each other.
+- **Side-by-side compare:** two shots, even from different days, lined up at impact with the numbers next to each other.
 - **Motion:** a skeleton at address, top, impact, and finish, plus tempo, head movement, and body angles.
 
 **Keep**

@@ -1,6 +1,14 @@
 import CoreMedia
 import SwiftUI
 
+/// A shot together with the practice it is from.
+struct Filmed {
+    let round: Round
+    let swing: Swing
+    /// Where the golfer stands in that practice.
+    let part: CGRect
+}
+
 /// Two shots side by side, lined up at impact and moved by the same finger.
 struct Compare: View {
     @ObservedObject var model: PracticeModel
@@ -9,6 +17,8 @@ struct Compare: View {
     @State var right: UUID
     /// What these two were picked to show, until one of them is changed.
     @State var lesson: Metric?
+    /// The two shots, when they are from different practices and cannot be changed or exported together.
+    var across: [Filmed] = []
     @Environment(\.dismiss) private var dismiss
     @StateObject private var leftClip = ClipPlayer()
     @StateObject private var rightClip = ClipPlayer()
@@ -20,10 +30,13 @@ struct Compare: View {
     private struct Side {
         let swing: Swing
         let impact: Double
+        let shot: Filmed
     }
 
     private func side(_ id: UUID) -> Side? {
-        model.swings.first { $0.id == id }.flatMap { swing in swing.impact.map { Side(swing: swing, impact: $0) } }
+        let shot = across.first { $0.swing.id == id }
+            ?? model.swings.first { $0.id == id }.map { Filmed(round: round, swing: $0, part: model.focus.body) }
+        return shot.flatMap { shot in shot.swing.impact.map { Side(swing: shot.swing, impact: $0, shot: shot) } }
     }
 
     var body: some View {
@@ -65,20 +78,23 @@ struct Compare: View {
                     if showMotion, phase == nil { show(phase: "触球", a, b) }
                 }.buttonStyle(Chip(on: showMotion))
             }
-            ShareMenu(what: "\(left) \(right)", exporting: model.exporting, hasSound: leftClip.hasSound) {
-                pause()
-                Task { await model.export(a.swing, beside: b.swing, speed: leftClip.speed) }
-            }.accessibilityLabel(tr("分享并排对比"))
+            if across.isEmpty {
+                ShareMenu(what: "\(left) \(right)", exporting: model.exporting, hasSound: leftClip.hasSound) {
+                    pause()
+                    Task { await model.export(a.swing, beside: b.swing, speed: leftClip.speed) }
+                }.accessibilityLabel(tr("分享并排对比"))
+            }
         }
     }
 
     private func name(_ swing: Swing) -> String {
+        if let shot = across.first(where: { $0.swing.id == swing.id }) { return shot.round.shortDay }
         let number = model.number(of: swing)
         return swing.kind.map { "\($0.title) \(number)" } ?? tr("第 \(number) 杆")
     }
 
     private func picture(_ clip: ClipPlayer, _ side: Side) -> some View {
-        Closeup(part: model.focus.body) {
+        Closeup(part: side.shot.part) {
             FilmedPose(player: clip.player, skeleton: showMotion ? side.swing.motion?.pose(at: clip.time, within: clip.frame) : nil, line: 2.5)
         }
         .contentShape(Rectangle())
@@ -98,9 +114,18 @@ struct Compare: View {
         }
     }
 
-    private func label(_ side: Side, choose: @escaping (UUID) -> Void) -> some View {
+    @ViewBuilder private func label(_ side: Side, choose: @escaping (UUID) -> Void) -> some View {
+        if across.isEmpty {
+            menu(side, choose: choose)
+        } else {
+            Text(name(side.swing)).font(.headline).monospacedDigit().foregroundStyle(ink).padding(.horizontal, 16).frame(minHeight: 44)
+                .background(side.swing.kind?.tint ?? .white, in: Capsule())
+        }
+    }
+
+    private func menu(_ side: Side, choose: @escaping (UUID) -> Void) -> some View {
         SteadyMenu(key: name(side.swing)) {
-            ForEach(model.kept.filter { $0.impact != nil && ($0.kind == .good) == (side.swing.kind == .good) }) { swing in
+            ForEach(model.kept.filter { $0.impact != nil && $0.club == side.swing.club && ($0.kind == .good) == (side.swing.kind == .good) }) { swing in
                 Button("\(name(swing)) · \(clock(swing.moment))") { choose(swing.id) }
             }
         } label: {
@@ -153,7 +178,7 @@ struct Compare: View {
 
     /// Seconds from impact, as long as both sides have footage.
     private func window(_ a: Side, _ b: Side) -> ClosedRange<Double> {
-        a.swing.window(with: b.swing, duration: leftClip.duration) ?? 0...1
+        a.swing.window(with: b.swing, duration: leftClip.duration, otherDuration: rightClip.duration) ?? 0...1
     }
 
     private func offset(_ a: Side) -> Double { leftClip.time - a.impact }
@@ -196,8 +221,8 @@ struct Compare: View {
     private func load(_ a: Side, _ b: Side) async {
         guard leftClip.duration == 0 else { return }
         do {
-            try await leftClip.load(round.movie)
-            try await rightClip.load(round.movie)
+            try await leftClip.load(a.shot.round.movie)
+            try await rightClip.load(b.shot.round.movie)
             // Two ranges at once are only noise.
             leftClip.player.isMuted = true
             rightClip.player.isMuted = true

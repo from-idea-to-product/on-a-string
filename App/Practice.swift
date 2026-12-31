@@ -71,6 +71,7 @@ struct Round: Identifiable, Hashable {
     private var journal: URL { folder.appendingPathComponent("marks.json") }
     private var setup: URL { folder.appendingPathComponent("setup.json") }
     private var swings: URL { folder.appendingPathComponent("swings.json") }
+    private var clubs: URL { folder.appendingPathComponent("clubs.json") }
     private var label: URL { folder.appendingPathComponent("name.txt") }
 
     init(began date: Date = Date()) {
@@ -100,6 +101,8 @@ struct Round: Identifiable, Hashable {
         return calendar.isDateInToday(began) ? tr("今天") : calendar.isDateInYesterday(began) ? tr("昨天") : nil
     }
 
+    /// Such as 12/30, for places with little room.
+    var shortDay: String { began?.formatted(Self.format.month(.defaultDigits).day()) ?? id }
     var heading: String {
         [recent, began?.formatted(Self.format.month().day().weekday())].compactMap { $0 }.joined(separator: " · ")
     }
@@ -125,9 +128,11 @@ struct Round: Identifiable, Hashable {
     func save(_ marks: [Mark]) throws { try write(marks, to: journal) }
     func save(_ setup: PracticeSetup) throws { try write(setup, to: self.setup) }
     func save(_ swings: [Swing]) throws { try write(swings, to: self.swings) }
+    func save(_ clubs: [ClubChange]) throws { try write(clubs, to: self.clubs) }
 
     func loadMarks() throws -> [Mark] { try read([Mark].self, from: journal) ?? [] }
     func loadSetup() throws -> PracticeSetup? { try read(PracticeSetup.self, from: setup) }
+    func loadClubs() throws -> [ClubChange] { try read([ClubChange].self, from: clubs) ?? [] }
     /// Nil until the practice has been analysed.
     func loadSwings() throws -> [Swing]? { try read([Swing].self, from: swings) }
 

@@ -12,6 +12,29 @@ enum CameraSide: String, Codable, CaseIterable {
     var title: String { tr(saved: rawValue) }
 }
 
+enum Club: String, Codable, CaseIterable {
+    case driver = "一号木"
+    case wood3 = "3 号木"
+    case wood5 = "5 号木"
+    case hybrid = "铁木杆"
+    case iron4 = "4 号铁"
+    case iron5 = "5 号铁"
+    case iron6 = "6 号铁"
+    case iron7 = "7 号铁"
+    case iron8 = "8 号铁"
+    case iron9 = "9 号铁"
+    case wedge = "挖起杆 P"
+    case sand = "沙杆 S"
+
+    var title: String { tr(saved: rawValue) }
+}
+
+/// The club in hand from this second of the recording on.
+struct ClubChange: Codable {
+    let club: Club
+    let seconds: Double
+}
+
 /// What the golfer felt was off, whether the shot was good or not. The camera sees neither distance nor direction.
 enum Flaw: String, Codable, CaseIterable {
     case motion = "动作不顺"
@@ -52,6 +75,8 @@ struct Swing: Identifiable, Codable {
     var kind: ShotKind? {
         didSet { if kind != oldValue { flaws = nil } }
     }
+    /// Nil when the golfer never said.
+    var club: Club?
     /// In the order of `Flaw`. Missing in practices from before there were any.
     private(set) var flaws: [Flaw]?
     let motion: SwingMotion?
@@ -86,11 +111,11 @@ struct Swing: Identifiable, Codable {
                     end: CMTime(seconds: max(start, end), preferredTimescale: 600))
     }
 
-    /// Seconds around impact for which the video has both shots.
-    func window(with other: Swing, duration: Double) -> ClosedRange<Double>? {
+    /// Seconds around impact for which there is video of both shots. The other one may be from another video.
+    func window(with other: Swing, duration: Double, otherDuration: Double? = nil) -> ClosedRange<Double>? {
         guard let first = impact, let second = other.impact else { return nil }
         let from = max(min(start - first, other.start - second), -first, -second)
-        let to = min(max(end - first, other.end - second), duration - first, duration - second)
+        let to = min(max(end - first, other.end - second), duration - first, (otherDuration ?? duration) - second)
         return from < to ? from...to : nil
     }
 

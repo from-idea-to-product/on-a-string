@@ -16,6 +16,8 @@ struct SwingDetail: View {
     @State private var moving: Task<Void, Never>?
     /// True right after a verdict, when the golfer may add what was off.
     @State private var asking = false
+    @State private var choosingClub = false
+    @State private var onward = true
     /// How much of the time to do so is left. Nil when there is no hurry.
     @State private var left: Double?
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
@@ -37,7 +39,12 @@ struct SwingDetail: View {
                 .clipShape(UnevenRoundedRectangle(bottomLeadingRadius: 28, bottomTrailingRadius: 28))
                 .ignoresSafeArea(edges: .top)
                 .overlay { arrows }
-                .overlay(alignment: .top) { header(swing).padding(.horizontal, 16) }
+                .overlay(alignment: .top) {
+                    VStack(spacing: 8) {
+                        header(swing)
+                        if choosingClub { clubs(swing) }
+                    }.padding(.horizontal, 16)
+                }
                 .overlay(alignment: .bottom) { tools(swing).padding(16) }
                 VStack(spacing: 10) {
                     if !warning.isEmpty { Text(warning).foregroundStyle(amber) }
@@ -87,6 +94,7 @@ struct SwingDetail: View {
     private func go(to next: UUID) {
         stay()
         asking = false
+        choosingClub = false
         id = next
     }
 
@@ -121,14 +129,44 @@ struct SwingDetail: View {
                 Button(tr("移出列表"), role: .destructive) { remove() }
                 Button(tr("取消"), role: .cancel) {}
             } message: { Text(tr("原片不变，之后可以在原片里补回来。")) }
-            Group {
-                if swing.state == .pending {
-                    Text(tr("待确认"))
-                } else {
-                    Text(tr("第 \(model.number(of: swing)) 杆")) + Text(verbatim: " / \(model.kept.count)").foregroundStyle(.secondary)
-                }
+            if swing.state == .pending {
+                Text(tr("待确认")).modifier(Title())
+            } else {
+                Button {
+                    stay()
+                    onward = true
+                    choosingClub.toggle()
+                } label: {
+                    HStack(spacing: 7) {
+                        Text(tr("第 \(model.number(of: swing)) 杆")) + Text(verbatim: swing.club.map { " · " + $0.title } ?? " / \(model.kept.count)")
+                        Image(systemName: "chevron.down").font(.footnote.weight(.heavy)).rotationEffect(.degrees(choosingClub ? 180 : 0))
+                    }.lineLimit(1).modifier(Title())
+                }.buttonStyle(.plain).accessibilityHint(tr("换球杆"))
             }
-            .font(.headline).monospacedDigit().padding(.horizontal, 18).frame(minHeight: 44).background(.thinMaterial, in: Capsule())
+        }
+    }
+
+    private struct Title: ViewModifier {
+        func body(content: Content) -> some View {
+            content.font(.headline.weight(.bold)).monospacedDigit().padding(.horizontal, 18).frame(minHeight: 44)
+                .background(.thinMaterial, in: Capsule())
+        }
+    }
+
+    private func clubs(_ swing: Swing) -> some View {
+        VStack(spacing: 8) {
+            ClubPicker(model: model, chosen: swing.club) { club in
+                model.change(swing, to: club, onward: onward)
+                choosingClub = false
+            }
+            Button { onward.toggle() } label: {
+                HStack(spacing: 8) {
+                    Image(systemName: onward ? "checkmark.circle.fill" : "circle").foregroundStyle(onward ? lime : .white)
+                    Text(tr("后面几杆一起改"))
+                }
+                .font(.callout.weight(.bold)).padding(.horizontal, 16).frame(minHeight: 44)
+                .background(ink.opacity(0.72), in: Capsule())
+            }.buttonStyle(.plain).accessibilityAddTraits(onward ? .isSelected : [])
         }
     }
 

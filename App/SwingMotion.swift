@@ -147,7 +147,7 @@ struct MotionNote: Identifiable {
     var stands: Bool { weight > 1 }
 }
 
-/// Compares the golfer only with their own swings from the same session and camera position.
+/// Compares the golfer only with their own swings with the same club, from the same session and camera position.
 enum MotionReview {
     static let enough = 3
 
@@ -157,7 +157,7 @@ enum MotionReview {
     }
 
     static func notes(for swing: Swing, among swings: [Swing]) -> [MotionNote] {
-        let others = swings.filter { $0.id != swing.id && $0.state == .kept }
+        let others = swings.filter { $0.id != swing.id && $0.state == .kept && $0.club == swing.club }
         let good = others.filter { $0.kind == .good }
         return Metric.allCases.compactMap { metric in
             guard let value = swing.motion?.values[metric],

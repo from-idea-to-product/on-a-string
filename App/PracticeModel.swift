@@ -31,6 +31,10 @@ struct Contrast {
     @Published var ball: Point?
     @AppStorage("side") var side = CameraSide.faceOn
     @AppStorage("leftHanded") var leftHanded = false
+    /// The club in hand. Nil until the golfer picks one for the first time.
+    @AppStorage("club") private(set) var club: Club?
+    @AppStorage("bag") private var lately = ""
+    private var clubs: [ClubChange] = []
     @Published var seconds = 0.0
     @Published var listening = ""
     @Published var notice = ""
@@ -38,7 +42,8 @@ struct Contrast {
     @Published var problem: String?
     @Published var share: ShareItem?
     @AppStorage("confirmSound") var confirmSound = true
-    @Published var message = ""
+    @Published private(set) var message = ""
+    private var said = 0.0
     let capture = Capture()
     private let speaker = AVSpeechSynthesizer()
     private var speechAllowed = false
@@ -83,10 +88,50 @@ struct Contrast {
         seconds = 0
         marks = []
         swings = []
+        clubs = club.map { [ClubChange(club: $0, seconds: 0)] } ?? []
         message = ""
         phase = .starting
         capture.begin(round, voice: speechAllowed,
                       setup: PracticeSetup(side: side, leftHanded: leftHanded, ball: ball))
+    }
+
+    private func say(_ words: String) {
+        message = words
+        said = seconds
+    }
+
+    /// The clubs used lately, in the order of a golf bag.
+    var bag: [Club] {
+        let known = lately.split(separator: ",").compactMap { Club(rawValue: String($0)) }
+        let usual: [Club] = [.driver, .iron7, .wedge].filter { !known.contains($0) }
+        let few = known.prefix(5) + usual.prefix(max(0, 3 - known.count))
+        return Club.allCases.filter(few.contains)
+    }
+
+    private func use(_ club: Club) {
+        let known = lately.split(separator: ",").map(String.init).filter { $0 != club.rawValue }
+        lately = ([club.rawValue] + known).prefix(5).joined(separator: ",")
+    }
+
+    /// Takes another club, now or in the middle of a recording.
+    func take(_ club: Club) {
+        use(club)
+        guard club != self.club else { return }
+        self.club = club
+        guard phase == .recording else { return }
+        clubs.append(ClubChange(club: club, seconds: seconds))
+        try? round?.save(clubs)
+        say(tr("从现在起，\(club.title)"))
+    }
+
+    /// Corrects the club of a shot, and of those after it that were given the same wrong one.
+    func change(_ swing: Swing, to club: Club, onward: Bool) {
+        use(club)
+        guard let first = swings.firstIndex(where: { $0.id == swing.id }) else { return }
+        var updated = swings
+        let last = onward ? updated[first...].firstIndex { $0.club != swing.club } ?? updated.endIndex : first + 1
+        for index in first..<last { updated[index].club = club }
+        replace(updated)
     }
 
     func interrupt() {
@@ -111,14 +156,15 @@ struct Contrast {
         case .ready: phase = .ready
         case .started:
             phase = .recording
+            try? round?.save(clubs)
             UIApplication.shared.isIdleTimerDisabled = true
         case .clock(let time):
             seconds = time
-            if let last = marks.last, seconds - last.seconds > 4 { message = "" }
+            if seconds - said > 4 { message = "" }
         case .voice(let text): listening = text
         case .marked(let mark):
             marks.append(mark)
-            message = tr("已记 · \(mark.kind.title)")
+            say(tr("已记 · \(mark.kind.title)"))
             if confirmSound {
                 let words = AVSpeechUtterance(string: mark.kind == .good ? tr("已记好") : tr("已记坏"))
                 words.voice = AVSpeechSynthesisVoice(language: Language.current == .chinese ? "zh-CN" : "en-US")
@@ -205,8 +251,12 @@ struct Contrast {
                                      liveBall: BallTrack(url: round.ball, of: setup.ball))
         analysis = Task {
             do {
-                let swings = try await analyzer.run { done in
+                var swings = try await analyzer.run { done in
                     Task { @MainActor in self.progress = done }
+                }
+                let clubs = (try? round.loadClubs()) ?? []
+                for index in swings.indices {
+                    swings[index].club = clubs.last { $0.seconds <= swings[index].moment }?.club
                 }
                 try round.save(swings)
                 if !swings.isEmpty, swings.allSatisfy({ $0.motion == nil }) {
@@ -239,13 +289,14 @@ struct Contrast {
     func pair(for swing: Swing) -> (left: Swing, right: Swing)? {
         guard swing.impact != nil, swing.state == .kept else { return nil }
         let other: ShotKind = swing.kind == .good ? .miss : .good
-        let match = Self.nearest(kept.filter { $0.kind == other && $0.id != swing.id }, to: swing)
+        let match = Self.nearest(kept.filter { $0.kind == other && $0.club == swing.club && $0.id != swing.id }, to: swing)
         return match.map { swing.kind == .good ? (swing, $0) : ($0, swing) }
     }
 
     /// The misses against the good shots, or the shots with one flaw against all others that were rated.
-    func contrast(_ flaw: Flaw? = nil) -> Contrast {
-        let rated = kept.filter { $0.kind != nil }
+    /// Give it shots with one club, since each club swings differently.
+    func contrast(_ flaw: Flaw? = nil, among shots: [Swing]) -> Contrast {
+        let rated = shots.filter { $0.kind != nil }
         func odd(_ swing: Swing) -> Bool { flaw.map(swing.has) ?? (swing.kind == .miss) }
         let some = rated.filter(odd), rest = rated.filter { !odd($0) }
         let notes = MotionReview.contrast(some, with: rest)
@@ -287,6 +338,7 @@ struct Contrast {
         var swing = Swing.around(Mark(.good, at: time), duration: duration)
         swing.called = nil
         swing.kind = nil
+        swing.club = (kept.last { $0.moment < time } ?? kept.first)?.club
         replace((swings + [swing]).sorted { $0.moment < $1.moment })
         return swing
     }
