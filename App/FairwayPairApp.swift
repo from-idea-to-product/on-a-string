@@ -17,6 +17,7 @@ struct FairwayPairApp: App {
     @StateObject private var model = PracticeModel()
     @Environment(\.scenePhase) private var scenePhase
     @AppStorage(Language.setting) private var language = Language.current
+    @State private var greeting = true
 
     var body: some Scene {
         WindowGroup {
@@ -24,7 +25,11 @@ struct FairwayPairApp: App {
                 ink.ignoresSafeArea()
                 switch model.phase {
                 case .setup, .failed:
-                    if model.rounds.isEmpty { Welcome(model: model) } else { RoundList(model: model) }
+                    // The list loads its pictures behind the greeting.
+                    if !model.rounds.isEmpty { RoundList(model: model).accessibilityHidden(greeting) }
+                    if greeting || model.rounds.isEmpty {
+                        Welcome(model: model).contentShape(Rectangle()).onTapGesture { enter() }
+                    }
                 case .ready, .starting, .recording:
                     CameraScreen(model: model)
                 case .review:
@@ -42,7 +47,15 @@ struct FairwayPairApp: App {
             .onChange(of: scenePhase) {
                 if scenePhase == .background { model.interrupt() }
             }
+            .task {
+                try? await Task.sleep(for: .seconds(2.5))
+                enter()
+            }
         }
+    }
+
+    private func enter() {
+        withAnimation(.easeInOut(duration: 0.4)) { greeting = false }
     }
 }
 
