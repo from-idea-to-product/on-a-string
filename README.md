@@ -57,6 +57,42 @@ Design details are in [SPEC.md](SPEC.md) (Chinese).
 
 `Tests/run.sh` runs the whole analysis and fails when it does worse than the recorded baseline. It uses real practices, which stay private, 3D practices drawn on the fly with random golfers, bays, light and phone positions, and the Blender videos of [RangeLab](https://github.com/from-idea-to-product/rangelab). Part of each is kept aside for `Tests/run.sh validate`, to see whether a change also helps where nobody tuned it. See [Tests/README.md](Tests/README.md) (Chinese).
 
+## Improving the detection
+
+Every change runs through the same loop, driven by `/hone`, a Claude Code skill for measured experiments. Nothing is kept because it sounds right, only because the numbers say so.
+
+```mermaid
+flowchart TD
+    A["Set a goal<br/>and what must not get worse"] --> B["Measure the baseline"]
+    B --> C["Find where shots or time are lost"]
+    C --> D["List 5+ different ideas,<br/>each with a prediction"]
+    D --> E["Cheap probe"]
+    E -->|wrong| D
+    E -->|promising| F["Change the code"]
+    F --> G["Tuning sets<br/>Tests/run.sh"]
+    G -->|worse| H["Look at the frames"]
+    H -->|code is wrong| D
+    H -->|answer is wrong| I["Correct truth.json,<br/>measure the baseline again"]
+    I --> G
+    G -->|better, nothing worse| J["Freeze"]
+    J --> K["Validation sets<br/>Tests/run.sh validate"]
+    K -->|worse| D
+    K -->|holds| L["Record the baseline<br/>Tests/run.sh record"]
+    L --> M["New range recordings"]
+    M --> A
+```
+
+| Round | Goal | Result on eight real practices |
+|---|---|---|
+| 1 | Trust the ball, not the sound | Practice swings kept by mistake: 9 to 0. Shots kept without any sound: 68 of 100 to 97 of 101 |
+| 2 | Faster analysis | 124 s to 13 s on a Mac, 13 to 15 times faster for long practices, no shot lost |
+
+Three rules made the difference:
+
+- **Look at the frames before trusting a number.** 11 of the first 111 "shots" were not shots.
+- **Do not tune to the validation sets.** They stopped a fast version that was perfect on the real practices but worse elsewhere.
+- **Write down what failed**, so that it is not tried twice.
+
 ## License
 
 [MIT](LICENSE)
