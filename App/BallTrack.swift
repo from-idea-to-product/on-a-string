@@ -43,8 +43,11 @@ private struct BallView {
 
 /// When a ball was gone, and how surely it was a ball that left.
 struct BallExit: Codable {
-    let time: Double
+    var time: Double
     let clarity: Double
+    /// Where the ball lay, and how bright that spot was halfway between ball and ground.
+    fileprivate let place: Int
+    fileprivate let half: Int
 }
 
 /// What happened to the ball around one moment.
@@ -90,8 +93,6 @@ struct BallPictures {
         zoom = tall > 0 ? min(1.5, max(1, usual / tall)) : 1
     }
 
-    mutating func sort() { taken.sort { $0.time < $1.time } }
-
     /// The clearest ball that was there before and left bare ground behind.
     func exit(near time: Double) -> BallExit? {
         let before = typical(from: time - 0.73, to: time - 0.3), after = typical(from: time + 0.3, to: time + 0.73)
@@ -103,11 +104,24 @@ struct BallPictures {
             if clarity > best?.clarity ?? 0 { best = (ball.place, clarity, before, after) }
         }
         guard let best else { return nil }
-        func shine(_ pixel: (Int) -> Int) -> Int { Self.core.reduce(0) { $0 + pixel(best.place + $1) } }
-        let half = (shine { best.before[$0] } + shine { best.after[$0] }) / 2
-        let last = taken.last { frame in abs(frame.time - time) < 0.5 && shine { Int(frame.pixels[$0]) } > half }
-        return last.map { BallExit(time: $0.time + 1.0 / 120, clarity: best.clarity) }
+        let half = (Self.shine(at: best.place) { best.before[$0] } + Self.shine(at: best.place) { best.after[$0] }) / 2
+        guard let last = taken.lastIndex(where: { frame in
+            abs(frame.time - time) < 0.5 && Self.shine(at: best.place) { Int(frame.pixels[$0]) } > half
+        }) else { return nil }
+        let next = last + 1 < taken.count ? taken[last + 1].time : taken[last].time
+        return BallExit(time: (taken[last].time + min(next, taken[last].time + 0.07)) / 2, clarity: best.clarity, place: best.place, half: half)
     }
+
+    /// The same exit to the frame. The pictures only have to cover the moments around it.
+    func sharpened(_ exit: BallExit) -> BallExit {
+        var sharp = exit
+        let gone = taken.first { frame in Self.shine(at: exit.place) { Int(frame.pixels[$0]) } <= exit.half }
+        let last = taken.last { frame in Self.shine(at: exit.place) { Int(frame.pixels[$0]) } > exit.half }
+        if let last { sharp.time = last.time + 1.0 / 120 } else if let gone { sharp.time = gone.time - 1.0 / 120 }
+        return sharp
+    }
+
+    private static func shine(at place: Int, _ pixel: (Int) -> Int) -> Int { core.reduce(0) { $0 + pixel(place + $1) } }
 
     /// Everything that looks like a ball at one moment.
     private func balls(from start: Double, to end: Double) -> [Point] {
