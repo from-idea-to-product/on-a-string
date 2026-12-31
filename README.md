@@ -21,7 +21,7 @@ Screenshots are from the iOS simulator with an animated demo golfer and sample n
 
 **Rate**
 - **At your own pace:** swipe or use the big arrows. Nothing counts down, and nothing has to be tapped.
-- **Say what you felt:** rough, short, or off line, with or without calling the shot good or a miss. A good shot can still have been a bit short.
+- **Say what you felt:** love it, rough, short, or off line, with or without calling the shot good or a miss. A good shot can still have been a bit short.
 - **You, up close:** every picture is cropped to the golfer, so small differences are easy to see.
 
 **Learn**

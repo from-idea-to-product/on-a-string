@@ -48,7 +48,7 @@ struct SwingDetail: View {
                     } else if mode == .trim {
                         trimPanel(swing)
                     } else {
-                        flaws(swing)
+                        tags(swing)
                         verdict(swing)
                     }
                 }
@@ -235,7 +235,7 @@ struct SwingDetail: View {
         }
     }
 
-    private func flaws(_ swing: Swing) -> some View {
+    private func tags(_ swing: Swing) -> some View {
         VStack(spacing: 10) {
             HStack(alignment: .firstTextBaseline) {
                 Text(swing.kind == .good ? tr("好球，还差一点什么？") : swing.kind == .miss ? tr("坏球，差在哪？") : tr("这一杆，感觉怎么样？"))
@@ -243,14 +243,21 @@ struct SwingDetail: View {
                 Spacer()
                 Text(tr("不点也行")).font(.footnote).foregroundStyle(.secondary)
             }
-            HStack(spacing: 8) {
+            HStack(spacing: 6) {
+                Button { save { $0.liked = !$0.isLiked } } label: {
+                    HStack(spacing: 4) {
+                        Image(systemName: swing.isLiked ? "heart.fill" : "heart").accessibilityHidden(true)
+                        Text(tr("喜欢"))
+                    }
+                }
+                .buttonStyle(Chip(on: swing.isLiked, tint: lime))
+                .accessibilityAddTraits(swing.isLiked ? .isSelected : [])
                 ForEach(Flaw.allCases, id: \.self) { flaw in
                     Button(flaw.title) { save { $0.toggle(flaw) } }
                         .buttonStyle(Chip(on: swing.has(flaw), tint: .white))
                         .accessibilityAddTraits(swing.has(flaw) ? .isSelected : [])
                 }
-                Spacer(minLength: 0)
-            }
+            }.frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 

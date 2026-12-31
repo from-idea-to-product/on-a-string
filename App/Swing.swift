@@ -77,6 +77,8 @@ struct Swing: Identifiable, Codable {
     var club: Club?
     /// In the order of `Flaw`. Missing in practices from before there were any.
     private(set) var flaws: [Flaw]?
+    /// A favourite, whatever became of the ball. Missing in practices from before there were any.
+    var liked: Bool?
     let motion: SwingMotion?
 
     init(impact: Double?, start: Double, end: Double, state: SwingState, clues: [String],
@@ -96,8 +98,12 @@ struct Swing: Identifiable, Codable {
 
     var moment: Double { impact ?? end }
 
-    /// The golfer said something about it, a verdict or only a flaw.
-    var isAnswered: Bool { kind != nil || flaws?.isEmpty == false }
+    var isLiked: Bool { liked == true }
+    var hasFlaws: Bool { flaws?.isEmpty == false }
+    /// The golfer said how it went, with a verdict or only a flaw.
+    var isJudged: Bool { kind != nil || hasFlaws }
+    /// The golfer said anything about it at all.
+    var isAnswered: Bool { isJudged || isLiked }
 
     func has(_ flaw: Flaw) -> Bool { flaws?.contains(flaw) == true }
 

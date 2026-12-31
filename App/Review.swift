@@ -9,7 +9,7 @@ enum Stop: Hashable {
 }
 
 private enum Filter: Hashable {
-    /// Without a kind it means the shots that only have a flaw.
+    /// Without a kind it means the shots with a tag but no verdict.
     case all, unrated, kind(ShotKind?), flaw(ShotKind?, Flaw)
 
     var isKind: Bool { if case .kind = self { true } else { false } }
@@ -89,7 +89,7 @@ struct Review: View {
                     if model.pending.isEmpty, model.kept.isEmpty {
                         Text(tr("没有切到击球。打开右上角菜单里的原片，可以自己补上。")).foregroundStyle(.secondary)
                     } else {
-                        if kept.contains(where: { $0.flaws?.isEmpty == false }) { flawFilters } else { filters }
+                        if kept.contains(where: \.hasFlaws) { flawFilters } else { filters }
                     }
                     LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 3), spacing: 8) {
                         ForEach(swings(only)) { swing in
@@ -203,8 +203,12 @@ struct Review: View {
                         .background(swing.kind?.tint ?? ink.opacity(0.82), in: Capsule()).padding(7)
                 }
             }
+            .overlay(alignment: .bottomTrailing) {
+                if swing.isLiked { Image(systemName: "heart.fill").foregroundStyle(lime).shadow(radius: 3).padding(12) }
+            }
             .clipShape(RoundedRectangle(cornerRadius: 18))
             .accessibilityElement()
+            .accessibilityValue(swing.isLiked ? tr("喜欢") : "")
             .accessibilityLabel(swing.state == .pending ? tr("待确认，\(clock(swing.moment))")
                                 : tr("第 \(number) 杆，\(swing.kind?.title ?? tr("未标好坏"))"))
     }

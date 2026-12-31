@@ -18,8 +18,8 @@ struct ClubDay: Identifiable {
 
     /// Out of ten shots the golfer said something about. Nil on days when no flaw was noted at all.
     func tenths(_ flaw: Flaw) -> Int? {
-        let answered = shots.map(\.swing).filter(\.isAnswered)
-        guard answered.contains(where: { $0.flaws?.isEmpty == false }) else { return nil }
+        let answered = shots.map(\.swing).filter(\.isJudged)
+        guard answered.contains(where: \.hasFlaws) else { return nil }
         return Int((Double(answered.filter { $0.has(flaw) }.count) / Double(answered.count) * 10).rounded())
     }
 
