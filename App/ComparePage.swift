@@ -1,29 +1,34 @@
 import PhotosUI
 import SwiftUI
 
-/// One shot next to a swing worth looking up to: a professional's, the golfer's own best, or one from the photo library.
-struct ReferencePage: View {
+/// One shot next to another: one of the golfer's own, a professional's, or one from the photo library.
+struct ComparePage: View {
     @ObservedObject var model: PracticeModel
     let shot: Filmed
+    /// The shot to put on the left. Without one the nearest of the other kind is taken.
+    var against: UUID?
+    /// What these two were picked to show.
+    var lesson: Metric?
     /// What to watch for, when something is being worked on.
     var look: String?
-    @AppStorage("reference") private var source = Source.pro
+    /// Nothing until the golfer picks one, or the page is opened for one of them.
+    @State var source: Source?
     @State private var pro: ProSwing?
-    @State private var best: Filmed?
+    @State private var own: [Filmed] = []
     @State private var imported: Filmed?
-    @State private var searched = false
+    @State private var ready = false
     @State private var picking = false
     @State private var picked: PhotosPickerItem?
     @State private var progress: Double?
     @State private var problem: String?
     @Environment(\.dismiss) private var dismiss
 
-    private enum Source: String, CaseIterable {
-        case pro, best, photos
+    enum Source: CaseIterable {
+        case own, pro, photos
         var title: String {
             switch self {
+            case .own: return tr("自己的")
             case .pro: return tr("职业球员")
-            case .best: return tr("我喜欢的")
             case .photos: return tr("相册")
             }
         }
@@ -31,42 +36,56 @@ struct ReferencePage: View {
 
     private var setup: PracticeSetup { (try? shot.round.loadSetup()) ?? PracticeSetup() }
 
+    /// From the same practice, good on the left.
+    private var pair: (left: UUID, right: UUID)? {
+        guard shot.round == model.round else { return nil }
+        return against.map { ($0, shot.swing.id) } ?? model.pair(for: shot.swing).map { ($0.left.id, $0.right.id) }
+    }
+
     var body: some View {
-        let pros = ProSwing.like(setup, with: shot.swing.club)
-        let sources = Source.allCases.filter { $0 != .pro || !pros.isEmpty }
-        let source = sources.contains(source) ? source : .best
+        let pros = ProSwing.like(setup, with: shot.swing.club), pair = pair
+        let sources = Source.allCases.filter { $0 == .photos || ($0 == .pro ? !pros.isEmpty : pair != nil || !own.isEmpty) }
+        let source = source.flatMap { sources.contains($0) ? $0 : nil } ?? sources[0]
         VStack(spacing: 12) {
-            header
-            Picker("", selection: $source) { ForEach(sources, id: \.self) { Text($0.title) } }
-                .pickerStyle(.segmented).controlSize(.large).padding(.horizontal, 16)
-            switch source {
-            case .pro: beside(pro ?? pros[0], of: pros)
-            case .best:
-                if let best { compare(best) } else if searched { empty(tr("看一杆时点“喜欢”，它就会出现在这里。")) }
-            case .photos:
-                if let progress { working(progress) } else if let imported { compare(imported) } else { invitation }
+            HStack(spacing: 12) {
+                Button { dismiss() } label: { Image(systemName: "chevron.left") }.buttonStyle(Tool()).accessibilityLabel(tr("返回"))
+                if ready, sources.count > 1 {
+                    Picker("", selection: Binding { source } set: { self.source = $0 }) {
+                        ForEach(sources, id: \.self) { Text($0.title) }
+                    }.pickerStyle(.segmented).controlSize(.large)
+                } else {
+                    Spacer()
+                }
+            }.padding(.horizontal, 16).padding(.top, 8)
+            if ready {
+                switch source {
+                case .own:
+                    if let pair {
+                        Compare(model: model, round: shot.round, left: pair.left, right: pair.right, lesson: lesson,
+                                favourites: own.filter(\.swing.isLiked), embedded: true)
+                    } else {
+                        compare(own[0])
+                    }
+                case .pro: beside(pro ?? pros[0], of: pros)
+                case .photos:
+                    if let progress { working(progress) } else if let imported {
+                        compare(imported)
+                        Button(tr("换一段视频")) { picking = true }.buttonStyle(Chip())
+                    } else { invitation }
+                }
             }
             Spacer(minLength: 0)
         }
         .toolbar(.hidden, for: .navigationBar)
         .task {
-            best = Self.best(for: shot, setup, among: model.rounds)
+            guard !ready else { return }
+            own = Self.own(like: shot, setup, among: model.rounds)
             imported = Self.imported(.reference(for: shot.swing.club, setup))
-            searched = true
+            ready = true
         }
         .photosPicker(isPresented: $picking, selection: $picked, matching: .videos)
         .task(id: picked) { await take(picked) }
         .alert(problem ?? "", isPresented: $problem.isPresent) { Button(tr("好")) {} }
-    }
-
-    private var header: some View {
-        HStack(spacing: 12) {
-            Button { dismiss() } label: { Image(systemName: "chevron.left") }.buttonStyle(Tool()).accessibilityLabel(tr("返回"))
-            Text(tr("参考挥杆")).font(.title2.weight(.heavy)).lineLimit(1).minimumScaleFactor(0.7)
-            Spacer()
-            Text([shot.swing.club?.title, setup.side.title].compactMap { $0 }.joined(separator: " · "))
-                .font(.subheadline.weight(.semibold)).foregroundStyle(.secondary).lineLimit(1)
-        }.padding(.horizontal, 16).padding(.top, 8)
     }
 
     // The professional
@@ -101,15 +120,11 @@ struct ReferencePage: View {
         }
     }
 
-    // The golfer's own and imported swings
+    // Swings from other videos
 
     private func compare(_ other: Filmed) -> some View {
-        VStack(spacing: 0) {
-            Compare(model: model, round: shot.round, left: other.swing.id, right: shot.swing.id,
-                    across: [other, shot.named(tr("这一杆"))], embedded: true)
-                .id(other.swing.id)
-            if source == .photos { Button(tr("换一段视频")) { picking = true }.buttonStyle(Chip()).padding(.top, 8) }
-        }
+        Compare(model: model, round: shot.round, left: other.swing.id, right: shot.swing.id,
+                across: [other, shot.named(tr("这一杆"))], embedded: true).id(other.swing.id)
     }
 
     private var invitation: some View {
@@ -123,10 +138,6 @@ struct ReferencePage: View {
 
     private func working(_ done: Double) -> some View {
         ProgressView(value: done) { Text(tr("正在找挥杆…")) }.padding(40).frame(maxHeight: .infinity)
-    }
-
-    private func empty(_ text: String) -> some View {
-        Text(text).foregroundStyle(.secondary).multilineTextAlignment(.center).padding(40).frame(maxHeight: .infinity)
     }
 
     private func take(_ item: PhotosPickerItem?) async {
@@ -148,22 +159,20 @@ struct ReferencePage: View {
         (try? round.loadSwings())?.first.map { Filmed(round: round, swing: $0, part: Focus([$0]).body, name: tr("参考")) }
     }
 
-    /// The latest favourite with the same club from the same place, or the latest good shot.
-    private static func best(for shot: Filmed, _ setup: PracticeSetup, among rounds: [Round]) -> Filmed? {
-        var good: Filmed?
-        for round in rounds {
+    /// The latest favourites from other practices with the same club, filmed from the same place, or else the latest good shot.
+    private static func own(like shot: Filmed, _ setup: PracticeSetup, among rounds: [Round]) -> [Filmed] {
+        var liked: [Filmed] = [], good: Filmed?
+        for round in rounds where round != shot.round && liked.count < 6 {
             let other = (try? round.loadSetup()) ?? PracticeSetup()
             guard other.side == setup.side, other.leftHanded == setup.leftHanded, let swings = try? round.loadSwings() else { continue }
-            let fitting = swings.filter {
-                $0.state == .kept && $0.club == shot.swing.club && $0.motion != nil && $0.impact != nil && $0.id != shot.swing.id
-            }
+            let fitting = swings.filter { $0.state == .kept && $0.club == shot.swing.club && $0.motion != nil && $0.impact != nil }
             func filmed(_ swing: Swing, _ name: String) -> Filmed {
                 Filmed(round: round, swing: swing, part: Focus(swings).body, name: "\(name) · \(round.shortDay)")
             }
-            if let liked = fitting.last(where: \.isLiked) { return filmed(liked, tr("喜欢")) }
+            liked += fitting.filter(\.isLiked).reversed().map { filmed($0, tr("喜欢")) }
             if good == nil { good = fitting.last { $0.kind == .good }.map { filmed($0, ShotKind.good.title) } }
         }
-        return good
+        return liked.isEmpty ? [good].compactMap { $0 } : Array(liked.prefix(6))
     }
 }
 

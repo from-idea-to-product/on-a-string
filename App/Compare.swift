@@ -23,7 +23,9 @@ struct Compare: View {
     @State var lesson: Metric?
     /// The two shots, when they are from different practices and cannot be changed or exported together.
     var across: [Filmed] = []
-    /// Set inside a page that has its own header.
+    /// Shots from other practices that can take either side.
+    var favourites: [Filmed] = []
+    /// Set inside a page that has its own way back.
     var embedded = false
     @Environment(\.dismiss) private var dismiss
     @StateObject private var leftClip = ClipPlayer()
@@ -40,7 +42,7 @@ struct Compare: View {
     }
 
     private func side(_ id: UUID) -> Side? {
-        let shot = across.first { $0.swing.id == id }
+        let shot = (across + favourites).first { $0.swing.id == id }
             ?? model.swings.first { $0.id == id }.map { Filmed(round: round, swing: $0, part: model.focus.body) }
         return shot.flatMap { shot in shot.swing.impact.map { Side(swing: shot.swing, impact: $0, shot: shot) } }
     }
@@ -56,7 +58,7 @@ struct Compare: View {
                 .onTapGesture { toggle(a, b) }
                 .clipShape(UnevenRoundedRectangle(bottomLeadingRadius: 28, bottomTrailingRadius: 28))
                 .ignoresSafeArea(edges: embedded ? [] : .top)
-                .overlay(alignment: .top) { if !embedded { header(a, b).padding(.horizontal, 16) } }
+                .overlay(alignment: .top) { header(a, b).padding(.horizontal, 16).padding(.top, embedded ? 12 : 0) }
                 .overlay(alignment: .bottom) { labels(a, b).padding(16) }
                 controls(a, b).padding(.horizontal, 16)
                 if !warning.isEmpty { Text(warning).foregroundStyle(amber) }
@@ -64,15 +66,17 @@ struct Compare: View {
             }
             .padding(.bottom, 12)
             .task { await load(a, b) }
-            .onChange(of: left) { show(phase: "触球", a, b) }
-            .onChange(of: right) { show(phase: "触球", a, b) }
+            .onChange(of: left) { Task { await load(a, b, at: "触球") } }
+            .onChange(of: right) { Task { await load(a, b, at: "触球") } }
             .onDisappear { pause() }
         }
     }
 
     private func header(_ a: Side, _ b: Side) -> some View {
         HStack(spacing: 8) {
-            Button { dismiss() } label: { Image(systemName: "chevron.left") }.buttonStyle(Tool()).accessibilityLabel(tr("返回"))
+            if !embedded {
+                Button { dismiss() } label: { Image(systemName: "chevron.left") }.buttonStyle(Tool()).accessibilityLabel(tr("返回"))
+            }
             Spacer()
             SpeedChip(clip: leftClip) {
                 rightClip.speed = leftClip.speed
@@ -84,7 +88,7 @@ struct Compare: View {
                     if showMotion, phase == nil { show(phase: "触球", a, b) }
                 }.buttonStyle(Chip(on: showMotion))
             }
-            if across.isEmpty {
+            if a.shot.round == round, b.shot.round == round, across.isEmpty {
                 ShareMenu(what: "\(left) \(right)", exporting: model.exporting, hasSound: leftClip.hasSound) {
                     pause()
                     Task { await model.export(a.swing, beside: b.swing, speed: leftClip.speed) }
@@ -94,7 +98,7 @@ struct Compare: View {
     }
 
     private func name(_ swing: Swing) -> String {
-        if let shot = across.first(where: { $0.swing.id == swing.id }) { return shot.name ?? shot.round.shortDay }
+        if let shot = (across + favourites).first(where: { $0.swing.id == swing.id }) { return shot.name ?? shot.round.shortDay }
         let number = model.number(of: swing)
         return swing.kind.map { "\($0.title) \(number)" } ?? tr("第 \(number) 杆")
     }
@@ -113,25 +117,33 @@ struct Compare: View {
                     .padding(.horizontal, 14).padding(.vertical, 6).background(.thinMaterial, in: Capsule())
             }
             HStack {
-                label(a) { left = $0; lesson = nil }
+                label(a, beside: b) { left = $0; lesson = nil }
                 Spacer()
-                label(b) { right = $0; lesson = nil }
+                label(b, beside: a) { right = $0; lesson = nil }
             }
         }
     }
 
-    @ViewBuilder private func label(_ side: Side, choose: @escaping (UUID) -> Void) -> some View {
+    @ViewBuilder private func label(_ side: Side, beside other: Side, choose: @escaping (UUID) -> Void) -> some View {
         if across.isEmpty {
-            menu(side, choose: choose)
+            menu(side, beside: other, choose: choose)
         } else {
             Text(name(side.swing)).font(.headline).monospacedDigit().foregroundStyle(ink).padding(.horizontal, 16).frame(minHeight: 44)
                 .background(side.swing.kind?.tint ?? .white, in: Capsule())
         }
     }
 
-    private func menu(_ side: Side, choose: @escaping (UUID) -> Void) -> some View {
-        SteadyMenu(key: name(side.swing)) {
-            ForEach(model.kept.filter { $0.impact != nil && $0.club == side.swing.club && ($0.kind == .good) == (side.swing.kind == .good) }) { swing in
+    private func menu(_ side: Side, beside other: Side, choose: @escaping (UUID) -> Void) -> some View {
+        let fitting = model.kept.filter { $0.impact != nil && $0.club == side.swing.club && $0.id != other.swing.id }
+        let liked = fitting.filter(\.isLiked), others = favourites.filter { $0.swing.id != other.swing.id }
+        return SteadyMenu(key: "\(name(side.swing)) \(other.swing.id) \(others.count)") {
+            if !liked.isEmpty || !others.isEmpty {
+                Section(tr("喜欢")) {
+                    ForEach(liked) { swing in Button("\(name(swing)) · \(clock(swing.moment))") { choose(swing.id) } }
+                    ForEach(others, id: \.swing.id) { shot in Button(name(shot.swing)) { choose(shot.swing.id) } }
+                }
+            }
+            ForEach(fitting.filter { !$0.isLiked && ($0.kind == .good) == (side.swing.kind == .good) }) { swing in
                 Button("\(name(swing)) · \(clock(swing.moment))") { choose(swing.id) }
             }
         } label: {
@@ -224,17 +236,17 @@ struct Compare: View {
         rightClip.pause()
     }
 
-    private func load(_ a: Side, _ b: Side) async {
-        guard leftClip.duration == 0 else { return }
+    /// The two sides may be from different videos, and either can change.
+    private func load(_ a: Side, _ b: Side, at phase: String? = nil) async {
+        let speed = leftClip.movie == nil ? 0.5 : leftClip.speed
         do {
-            try await leftClip.load(a.shot.round.movie)
-            try await rightClip.load(b.shot.round.movie)
-            // Two ranges at once are only noise.
-            leftClip.player.isMuted = true
-            rightClip.player.isMuted = true
-            leftClip.speed = 0.5
-            rightClip.speed = 0.5
-            show(phase: a.swing.motion == nil || b.swing.motion == nil ? "触球" : "顶点", a, b)
+            for (clip, side) in [(leftClip, a), (rightClip, b)] where clip.movie != side.shot.round.movie {
+                try await clip.load(side.shot.round.movie)
+                // Two ranges at once are only noise.
+                clip.player.isMuted = true
+                clip.speed = speed
+            }
+            show(phase: phase ?? (a.swing.motion == nil || b.swing.motion == nil ? "触球" : "顶点"), a, b)
         } catch { warning = error.localizedDescription }
     }
 }

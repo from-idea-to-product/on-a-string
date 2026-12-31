@@ -5,8 +5,7 @@ import UIKit
 enum Stop: Hashable {
     case shot(UUID)
     case original
-    case compare(left: UUID, right: UUID, lesson: Metric? = nil)
-    case reference(UUID)
+    case compare(UUID, against: UUID? = nil, lesson: Metric? = nil)
 }
 
 private enum Filter: Hashable {
@@ -34,11 +33,9 @@ struct Review: View {
                         switch stop {
                         case .shot(let id): SwingDetail(model: model, round: round, path: $path, id: id)
                         case .original: Original(model: model, round: round, path: $path)
-                        case .compare(let left, let right, let lesson):
-                            Compare(model: model, round: round, left: left, right: right, lesson: lesson)
-                        case .reference(let id):
+                        case .compare(let id, let other, let lesson):
                             if let swing = model.swings.first(where: { $0.id == id }) {
-                                ReferencePage(model: model, shot: Filmed(round: round, swing: swing, part: model.focus.body))
+                                ComparePage(model: model, shot: Filmed(round: round, swing: swing, part: model.focus.body), against: other, lesson: lesson)
                             }
                         }
                     }
@@ -86,7 +83,7 @@ struct Review: View {
                     let contrast = model.contrast(only.flaw, among: kept)
                     if let pair = contrast.pair {
                         Button {
-                            path.append(.compare(left: pair.left.id, right: pair.right.id, lesson: contrast.clearest?.metric))
+                            path.append(.compare(pair.right.id, against: pair.left.id, lesson: contrast.clearest?.metric))
                         } label: {
                             Lesson(movie: round.movie, part: model.focus.body, contrast: contrast, pair: pair, flaw: only.flaw)
                         }.buttonStyle(.plain)

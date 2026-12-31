@@ -1730,17 +1730,6 @@
         }
       }
     },
-    "我喜欢的" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "My best"
-          }
-        }
-      }
-    },
     "手机" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2632,17 +2621,6 @@
         }
       }
     },
-    "看一杆时点“喜欢”，它就会出现在这里。" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tap “Love it” on a shot, and it will show up here."
-          }
-        }
-      }
-    },
     "看不清动作" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3024,6 +3002,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Hips against a wall, swing slowly without a club, and never lose touch."
+          }
+        }
+      }
+    },
+    "自己的" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "My own"
           }
         }
       }

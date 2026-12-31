@@ -14,6 +14,7 @@ import SwiftUI
         didSet { if playing { player.rate = Float(speed) } }
     }
     let player = AVPlayer()
+    private(set) var movie: URL?
     private(set) var frame = 1.0 / 60
     private var observer: Any?
     private var wanted: Double?
@@ -47,6 +48,7 @@ import SwiftUI
         duration = length
         hasSound = try await !asset.loadTracks(withMediaType: .audio).isEmpty
         player.replaceCurrentItem(with: AVPlayerItem(asset: asset))
+        self.movie = movie
     }
 
     func show(_ seconds: Double) {

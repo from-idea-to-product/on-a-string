@@ -38,7 +38,7 @@ struct SwingDetail: View {
                         if choosingClub { clubs(swing) }
                     }.padding(.horizontal, 16)
                 }
-                .overlay(alignment: .bottom) { tools(swing).padding(.horizontal, 12).padding(.bottom, 16) }
+                .overlay(alignment: .bottom) { tools(swing).padding(16) }
                 VStack(spacing: 10) {
                     if !warning.isEmpty { Text(warning).foregroundStyle(amber) }
                     if swing.state == .pending {
@@ -158,19 +158,15 @@ struct SwingDetail: View {
                 Text(moment(clip.time - impact)).font(.callout.weight(.semibold)).monospacedDigit()
                     .padding(.horizontal, 14).padding(.vertical, 6).background(.thinMaterial, in: Capsule())
             }
-            HStack(spacing: 6) {
+            HStack(spacing: 8) {
                 SpeedChip(clip: clip)
                 Spacer(minLength: 0)
                 if let motion = swing.motion {
                     choice(tr("动作"), .motion) { clip.show(motion.closestPose(to: clip.time)) }
                 }
                 if swing.state == .kept { choice(tr("剪辑"), .trim) {} }
-                if let pair = model.pair(for: swing) {
-                    Button(tr("对比")) { path.append(.compare(left: pair.left.id, right: pair.right.id)) }.buttonStyle(Chip())
-                }
-                if swing.state == .kept, swing.motion != nil, swing.impact != nil {
-                    Button { path.append(.reference(swing.id)) } label: { Image(systemName: "figure.golf") }
-                        .buttonStyle(Chip()).accessibilityLabel(tr("参考挥杆"))
+                if swing.state == .kept, swing.impact != nil {
+                    Button(tr("对比")) { path.append(.compare(swing.id)) }.buttonStyle(Chip())
                 }
             }
         }

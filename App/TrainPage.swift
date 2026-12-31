@@ -79,7 +79,7 @@ struct TrainPage: View {
         .background(ink)
         .fullScreenCover(isPresented: $comparing) {
             if let shot = history?.latest {
-                ReferencePage(model: model, shot: shot, look: open?.look).background(ink).preferredColorScheme(.dark)
+                ComparePage(model: model, shot: shot, look: open?.look, source: .pro).background(ink).preferredColorScheme(.dark)
             }
         }
     }

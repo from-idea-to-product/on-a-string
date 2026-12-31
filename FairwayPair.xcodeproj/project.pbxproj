@@ -19,7 +19,7 @@
 		FEED00000000000000A1D0B0 /* Drill.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED00000000000000A1D0B1 /* Drill.swift */; };
 		FEED00000000000000A1D1B0 /* Tube.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED00000000000000A1D1B1 /* Tube.swift */; };
 		FEED00000000000000A1D2B0 /* TrainPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED00000000000000A1D2B1 /* TrainPage.swift */; };
-		FEED00000000000000A1D3B0 /* Reference.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED00000000000000A1D3B1 /* Reference.swift */; };
+		FEED00000000000000A1D3B0 /* ComparePage.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED00000000000000A1D3B1 /* ComparePage.swift */; };
 		FEED00000000000000A1D4B0 /* ReferenceVideo.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED00000000000000A1D4B1 /* ReferenceVideo.swift */; };
 		FEED00000000000000A1C2B0 /* ProgressPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED00000000000000A1C2B1 /* ProgressPage.swift */; };
 		FEED000000000000000000E2 /* BallFinder.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEED000000000000000000D2 /* BallFinder.swift */; };
@@ -59,7 +59,7 @@
 		FEED00000000000000A1D0B1 /* Drill.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Drill.swift; sourceTree = "<group>"; };
 		FEED00000000000000A1D1B1 /* Tube.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Tube.swift; sourceTree = "<group>"; };
 		FEED00000000000000A1D2B1 /* TrainPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrainPage.swift; sourceTree = "<group>"; };
-		FEED00000000000000A1D3B1 /* Reference.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Reference.swift; sourceTree = "<group>"; };
+		FEED00000000000000A1D3B1 /* ComparePage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ComparePage.swift; sourceTree = "<group>"; };
 		FEED00000000000000A1D4B1 /* ReferenceVideo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReferenceVideo.swift; sourceTree = "<group>"; };
 		FEED00000000000000A1C2B1 /* ProgressPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProgressPage.swift; sourceTree = "<group>"; };
 		FEED000000000000000000D2 /* BallFinder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BallFinder.swift; sourceTree = "<group>"; };
@@ -126,7 +126,7 @@
 				FEED00000000000000A1D0B1 /* Drill.swift */,
 				FEED00000000000000A1D1B1 /* Tube.swift */,
 				FEED00000000000000A1D2B1 /* TrainPage.swift */,
-				FEED00000000000000A1D3B1 /* Reference.swift */,
+				FEED00000000000000A1D3B1 /* ComparePage.swift */,
 				FEED00000000000000A1D4B1 /* ReferenceVideo.swift */,
 				FEED00000000000000A1C2B1 /* ProgressPage.swift */,
 				FEED000000000000000000D2 /* BallFinder.swift */,
@@ -233,7 +233,7 @@
 				FEED00000000000000A1D0B0 /* Drill.swift in Sources */,
 				FEED00000000000000A1D1B0 /* Tube.swift in Sources */,
 				FEED00000000000000A1D2B0 /* TrainPage.swift in Sources */,
-				FEED00000000000000A1D3B0 /* Reference.swift in Sources */,
+				FEED00000000000000A1D3B0 /* ComparePage.swift in Sources */,
 				FEED00000000000000A1D4B0 /* ReferenceVideo.swift in Sources */,
 				FEED00000000000000A1C2B0 /* ProgressPage.swift in Sources */,
 				FEED000000000000000000E2 /* BallFinder.swift in Sources */,
