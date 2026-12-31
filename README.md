@@ -14,18 +14,29 @@ Screenshots are from the iOS simulator with an animated demo golfer and sample n
 
 ## Features
 
-- **Automatic cutting:** every shot becomes its own clip. If the app is unsure, it asks **Your shot?**
-- **Call it out loud:** say “keep good” or “keep miss” right after you hit, and the shot is marked.
-- **Fast rating:** good or miss with one tap, and the next unrated shot comes up by itself. Swipe or use the big arrows to move around.
-- **You, up close:** every picture is cropped to the golfer, so small differences are easy to see.
-- **What sets your misses apart:** each practice opens with the clearest difference between your good shots and your misses.
-- **Side-by-side compare:** a good shot and a miss, lined up at impact, with the numbers next to each other.
-- **Motion:** a skeleton at address, top, impact, and finish, plus tempo, head movement, and body angles.
-- **Easy review:** slow motion, single frames, and clips you trim by dragging their ends.
-- **Nothing lost:** the full video is always kept, so you can add a missed shot later.
-- **Export:** one shot, a comparison, all shots in one video, or the full practice, with or without the sound of the range. Good shots carry only a small watermark.
+**Record**
+- **Set up once:** film face-on or from behind, right- or left-handed. The app remembers it, and the viewfinder shows the whole picture as large as the screen allows.
+- **Call it out loud:** say “keep good” or “keep miss” right after you hit, or tap a button, and the shot is marked.
+- **Automatic cutting:** every shot becomes its own clip, and practice swings are left out. If the app is unsure, it asks **Your shot?**
 
-Works face-on or from behind, right- or left-handed, in English or Chinese.
+**Rate**
+- **One tap:** good or miss, and the next unrated shot comes up by itself. Swipe, use the big arrows, or tap a number to move around.
+- **Good, but…:** a shot can feel good and still be rough, short, or off line. Add any of the three after your verdict, or ignore them and carry on.
+- **You, up close:** every picture is cropped to the golfer, so small differences are easy to see.
+
+**Learn**
+- **What sets your misses apart:** each practice opens with the clearest difference between your good shots and your misses.
+- **What your feeling looks like:** pick a tag, such as rough, to see those shots and how they differ from the rest.
+- **Side-by-side compare:** two shots lined up at impact, with the numbers next to each other.
+- **Motion:** a skeleton at address, top, impact, and finish, plus tempo, head movement, and body angles.
+
+**Keep**
+- **Easy review:** slow motion, single frames, and clips you trim by dragging their ends.
+- **Every practice in one list:** grouped by day, with a bar for each shot that shows how it went.
+- **Nothing lost:** the full video and its sound are always kept, so you can add a missed shot later.
+- **Export:** one shot, a comparison, all shots in one video, or the full practice, with or without sound. Good shots carry only a small watermark.
+
+In English or Chinese.
 
 ## How it works
 
