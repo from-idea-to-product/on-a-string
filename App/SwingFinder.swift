@@ -5,19 +5,7 @@ struct SwingLook: Codable {
     let path: HandPath?
     let phases: SwingPhases?
     let poses: [Pose]
-    let ballExit: BallExit?
-    /// What looks like a ball before and after the swing. Some of it may be a tee or a spare ball.
-    let ballsBefore: [Point]
-    let ballsAfter: [Point]
-
-    func balls(_ seen: [Point], except furniture: [Point]) -> [Point] {
-        seen.filter { ball in !furniture.contains { ($0 - ball).length <= 2.5 } }
-    }
-
-    /// The same ball lies there before and after, so nobody hit it.
-    func ballStays(except furniture: [Point]) -> Bool {
-        balls(ballsBefore, except: furniture).contains { ball in ballsAfter.contains { ($0 - ball).length <= 1.5 } }
-    }
+    let ball: BallLook
 }
 
 /// Weighs sound, movement and the ball. The weights are starting values, to be tuned on real range video.
@@ -41,7 +29,7 @@ struct SwingFinder {
         var state: SwingState { score >= 0.7 ? .kept : score >= 0.25 ? .pending : .ignored }
     }
 
-    private static let convincing = 4.0
+    static let convincing = 4.0
 
     let hits: [SoundHit]
     let poses: [Pose]
@@ -175,7 +163,7 @@ struct SwingFinder {
         let sound = best.map(match) ?? 0
         let heard = sound > 0.25 ? best : nil
         let impact = heard?.time ?? expected
-        let left = exit != nil ? true : look.ballStays(except: furniture ?? []) ? false : nil
+        let left = exit != nil ? true : look.ball.stays(except: furniture ?? []) ? false : nil
 
         let still = shape == nil && look.path?.covers(moment - 0.7, moment + 0.7) == true
 
@@ -197,7 +185,7 @@ struct SwingFinder {
             }
         }
         // Someone else's shot can land exactly on a practice swing. With the ball still there, let the golfer decide.
-        let wasThere = !look.balls(look.ballsBefore, except: furniture ?? []).isEmpty
+        let wasThere = look.ball.wasThere(except: furniture ?? [])
         if left == false && furniture != nil || left == nil && exitsShow && !wasThere { score = min(score - 2.5, 0.5) }
         let clues = [
             shape.map { $0 > 0.7 ? "完整挥杆" : $0 > 0.35 ? "动作较小" : "动作不明显" } ?? (still ? "没有挥杆动作" : "看不清动作"),
@@ -209,7 +197,7 @@ struct SwingFinder {
 
     /// The ball that left, if that fits the swing.
     private static func exit(in look: SwingLook, shape: Double?, swung: Double) -> BallExit? {
-        guard let exit = look.ballExit else { return nil }
+        guard let exit = look.ball.exit else { return nil }
         let late = abs(exit.time - swung)
         guard let shape, let impact = look.phases?.impact else { return late < 0.5 && exit.clarity >= convincing ? exit : nil }
         // A small or half hidden ball will do when it goes at the very moment the hands come through.
@@ -245,11 +233,11 @@ struct SwingFinder {
     /// Nil while too little is known about this practice.
     static func furniture(in found: [(look: SwingLook, verdict: Verdict)]) -> [Point]? {
         let kept = found.filter { $0.verdict.state == .kept }, left = kept.filter { $0.verdict.ballLeft == true }
-        if !left.isEmpty { return left.flatMap(\.look.ballsAfter) }
+        if !left.isEmpty { return left.flatMap(\.look.ball.after) }
         guard kept.count >= 3 else { return nil }
         // No ball was seen leaving. Then it is what remains after most of the shots.
-        return kept.flatMap(\.look.ballsAfter).filter { spot in
-            kept.filter { $0.look.ballsAfter.contains { ($0 - spot).length <= 2.5 } }.count * 2 > kept.count
+        return kept.flatMap(\.look.ball.after).filter { spot in
+            kept.filter { $0.look.ball.after.contains { ($0 - spot).length <= 2.5 } }.count * 2 > kept.count
         }
     }
 
@@ -267,7 +255,7 @@ struct SwingFinder {
 
     /// How clearly a ball usually vanishes in this practice, known from the second one on.
     static func usualBall(of looks: [SwingLook]) -> Double? {
-        let clear = looks.compactMap(\.ballExit?.clarity).filter { $0 >= convincing }
+        let clear = looks.compactMap(\.ball.exit?.clarity).filter { $0 >= convincing }
         return clear.count >= 2 ? clear.median : nil
     }
 

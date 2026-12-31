@@ -43,7 +43,7 @@ struct RecordedPractice {
         let found = try await SwingAnalyzer(movie: file("Practice.mov"), setup: setup, marks: [], sound: try sound(hearing),
                                             livePoses: PoseLog.load(file("poses.track")),
                                             liveBall: BallTrack(url: file("ball.track"), of: setup.ball),
-                                            recall: memory.recall).run { _ in }
+                                            memory: memory).run { _ in }
         memory.save()
         return found
     }
@@ -99,22 +99,24 @@ struct Dice: RandomNumberGenerator {
 
 /// Remembers what was seen around each possible shot, so a change to the rules is tested without reading video.
 /// run.sh forgets it all when the code that looks changes.
-final class Memory: @unchecked Sendable {
+final class Memory: LookMemory, @unchecked Sendable {
     private let url: URL
     private let lock = NSLock()
-    private var looks: [String: SwingLook]
+    private var looks: [String: Data]
     private var changed = false
 
     init(_ url: URL) {
         self.url = url
-        looks = (try? PropertyListDecoder().decode([String: SwingLook].self, from: Data(contentsOf: url))) ?? [:]
+        looks = (try? PropertyListDecoder().decode([String: Data].self, from: Data(contentsOf: url))) ?? [:]
     }
 
-    func recall(_ place: SwingFinder.Place, _ ball: Point?, _ look: () throws -> SwingLook) throws -> SwingLook {
-        let key = "\(place.time) \(place.shape == nil) \(place.ballLeft) \(ball?.x ?? 0) \(ball?.y ?? 0)"
-        if let known = lock.withLock({ looks[key] }) { return known }
+    func recall<Seen: Codable>(_ key: String, _ look: () throws -> Seen) throws -> Seen {
+        if let known = lock.withLock({ looks[key] }) { return try PropertyListDecoder().decode(Seen.self, from: known) }
         let seen = try look()
-        lock.withLock { (looks[key], changed) = (seen, true) }
+        let encoder = PropertyListEncoder()
+        encoder.outputFormat = .binary
+        let data = try encoder.encode(seen)
+        lock.withLock { (looks[key], changed) = (data, true) }
         return seen
     }
 

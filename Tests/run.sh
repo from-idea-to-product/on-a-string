@@ -33,7 +33,7 @@ if [ "$(cat Simulated/made-by 2>/dev/null)" != "$made" ]; then
     mkdir Simulated
     echo "$made" > Simulated/made-by
 fi
-seen=$(hash ../App/{Pose,HandPath,BallTrack,SwingAnalyzer}.swift)
+seen=$(hash ../App/{Pose,HandPath,BallTrack,FrameReader,SwingAnalyzer}.swift)
 if [ "$(cat Results/seen-by 2>/dev/null)" != "$seen" ]; then
     find . -name looks.cache -delete
     mkdir -p Results
@@ -43,7 +43,7 @@ fi
 build=$(mktemp -d)
 trap 'rm -rf "$build"' EXIT
 sources=()
-for name in Sound Pose Swing SwingAnalyzer SwingFinder HandPath SwingMotion Practice Language BallTrack BallFinder; do
+for name in Sound Pose Swing SwingAnalyzer FrameReader SwingFinder HandPath SwingMotion Practice Language BallTrack BallFinder; do
     sources+=("../App/$name.swift")
 done
 xcrun swiftc -O -swift-version 5 "${sources[@]}" ./*.swift -o "$build/e2e"

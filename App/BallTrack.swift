@@ -47,6 +47,26 @@ struct BallExit: Codable {
     let clarity: Double
 }
 
+/// What happened to the ball around one moment.
+struct BallLook: Codable {
+    var exit: BallExit?
+    /// What looks like a ball before and after. Some of it may be a tee or a spare ball. In steps from the tapped spot.
+    var before: [Point] = []
+    var after: [Point] = []
+
+    /// Whether a ball lay there before, not counting the furniture.
+    func wasThere(except furniture: [Point] = []) -> Bool { !balls(except: furniture).isEmpty }
+
+    /// The same ball lies there before and after, so nobody hit it.
+    func stays(except furniture: [Point] = []) -> Bool {
+        balls(except: furniture).contains { ball in after.contains { ($0 - ball).length <= 1.5 } }
+    }
+
+    private func balls(except furniture: [Point]) -> [Point] {
+        before.filter { ball in !furniture.contains { ($0 - ball).length <= 2.5 } }
+    }
+}
+
 /// Small pictures of the ground around the tapped ball, taken near one swing.
 /// Later balls rarely lie exactly where the first one was tapped, so the ball is looked for all around.
 struct BallPictures {
@@ -70,24 +90,26 @@ struct BallPictures {
         zoom = tall > 0 ? min(1.5, max(1, usual / tall)) : 1
     }
 
+    mutating func sort() { taken.sort { $0.time < $1.time } }
+
     /// The clearest ball that was there before and left bare ground behind.
     func exit(near time: Double) -> BallExit? {
         let before = typical(from: time - 0.73, to: time - 0.3), after = typical(from: time + 0.3, to: time + 0.73)
         let justBefore = typical(from: time - 0.36, to: time - 0.1), later = typical(from: time + 0.7, to: time + 1.13)
-        var best: (place: Int, clarity: Double, before: [Double], after: [Double])?
+        var best: (place: Int, clarity: Double, before: [Int], after: [Int])?
         for (before, after, trust) in [(before, after, 1), (justBefore, after, 0.95), (before, later, 0.97)] {
             guard let before, let after, let ball = gone(before, after) else { continue }
             let clarity = ball.clarity * trust * zoom * zoom
             if clarity > best?.clarity ?? 0 { best = (ball.place, clarity, before, after) }
         }
         guard let best else { return nil }
-        func shine(_ pixel: (Int) -> Double) -> Double { Self.core.reduce(0) { $0 + pixel(best.place + $1) } / Double(Self.core.count) }
+        func shine(_ pixel: (Int) -> Int) -> Int { Self.core.reduce(0) { $0 + pixel(best.place + $1) } }
         let half = (shine { best.before[$0] } + shine { best.after[$0] }) / 2
-        let last = taken.last { frame in abs(frame.time - time) < 0.5 && shine { Double(frame.pixels[$0]) } > half }
+        let last = taken.last { frame in abs(frame.time - time) < 0.5 && shine { Int(frame.pixels[$0]) } > half }
         return last.map { BallExit(time: $0.time + 1.0 / 120, clarity: best.clarity) }
     }
 
-    /// Everything that looks like a ball at one moment, in steps from the tapped spot.
+    /// Everything that looks like a ball at one moment.
     private func balls(from start: Double, to end: Double) -> [Point] {
         guard let contrast = typical(from: start, to: end).map(withoutShadow) else { return [] }
         return Self.places(columns: 14, rows: 6).map { (place: $0, size: Self.size(of: contrast, at: $0) * zoom * zoom) }
@@ -104,22 +126,24 @@ struct BallPictures {
     }
 
     /// About how many points around `place` stand out like a ball.
-    private static func size(of contrast: [Double], at place: Int) -> Double {
-        ball.reduce(0) { $0 + min(1, max(0, (contrast[place + $1] - 30) / 64)) }
+    private static func size(of contrast: [Int], at place: Int) -> Double {
+        var sum = 0
+        for step in ball { sum += min(64, max(0, contrast[place + step] - 30)) }
+        return Double(sum) / 64
     }
 
     private static func places(columns: Int, rows: Int) -> [Int] {
         (reach - rows...reach + rows).flatMap { row in (reach - columns...reach + columns).map { row * side + $0 } }
     }
 
-    private func gone(_ before: [Double], _ after: [Double]) -> (place: Int, clarity: Double)? {
+    private func gone(_ before: [Int], _ after: [Int]) -> (place: Int, clarity: Double)? {
         let drop = withoutShadow(zip(before, after).map { $0 - $1 })
         guard let best = Self.places(columns: 20, rows: 12).filter({ drop[$0] > 30 })
             .map({ (place: $0, size: Self.size(of: drop, at: $0)) }).max(by: { $0.size < $1.size }) else { return nil }
         // A club put down in front of the ball hides it too, but is no bare ground.
         let ground = withoutShadow(after)
-        let left = Self.core.map { abs(ground[best.place + $0]) }.reduce(0, +) / Double(Self.core.count)
-        guard left <= 20 else { return nil }
+        let left = Self.core.reduce(0) { $0 + abs(ground[best.place + $1]) }
+        guard left <= 20 * Self.core.count else { return nil }
         let row = best.place / Self.side, column = best.place % Self.side
         let changed = drop.indices.filter { i in
             let away = max(abs(i / Self.side - row), abs(i % Self.side - column))
@@ -130,18 +154,48 @@ struct BallPictures {
     }
 
     /// The golfer's shadow moves with the swing and darkens a wide area evenly. The ball and a club are small or thin.
-    private func withoutShadow(_ pixels: [Double]) -> [Double] {
-        func near(_ place: Int) -> StrideTo<Int> { stride(from: max(0, place - 8), to: min(Self.side, place + 9), by: 2) }
-        return pixels.indices.map { i in
-            let area = near(i / Self.side).flatMap { row in near(i % Self.side).map { pixels[row * Self.side + $0] } }
-            return pixels[i] - area.sorted()[area.count / 2]
+    private func withoutShadow(_ pixels: [Int]) -> [Int] {
+        func near(_ place: Int) -> [Int] { Array(stride(from: max(0, place - 8), to: min(Self.side, place + 9), by: 2)) }
+        let around = (0..<Self.side).map(near)
+        // Counting is much faster than sorting. Differences of shades lie between -255 and 255.
+        var counts = [Int](repeating: 0, count: 511)
+        var flat = pixels
+        counts.withUnsafeMutableBufferPointer { counts in
+            pixels.withUnsafeBufferPointer { pixels in
+                for row in 0..<Self.side {
+                    for column in 0..<Self.side {
+                        var low = 511, taken = 0
+                        for y in around[row] {
+                            for x in around[column] {
+                                let shade = pixels[y * Self.side + x] + 255
+                                counts[shade] += 1
+                                low = min(low, shade)
+                                taken += 1
+                            }
+                        }
+                        var middle = low, seen = counts[low]
+                        while seen <= taken / 2 {
+                            middle += 1
+                            seen += counts[middle]
+                        }
+                        flat[row * Self.side + column] = pixels[row * Self.side + column] - (middle - 255)
+                        for y in around[row] { for x in around[column] { counts[pixels[y * Self.side + x] + 255] = 0 } }
+                    }
+                }
+            }
         }
+        return flat
     }
 
-    private func typical(from start: Double, to end: Double) -> [Double]? {
-        let near = taken.filter { (start...end).contains($0.time) }
-        guard near.count >= 5 else { return nil }
-        return near[0].pixels.indices.map { i in Double(near.map { $0.pixels[i] }.sorted()[near.count / 2]) }
+    private func typical(from start: Double, to end: Double) -> [Int]? {
+        let near = taken.filter { (start...end).contains($0.time) }.map(\.pixels)
+        guard near.count >= 4 else { return nil }
+        var shades = [UInt8](repeating: 0, count: near.count)
+        return near[0].indices.map { i in
+            for k in near.indices { shades[k] = near[k][i] }
+            shades.sort()
+            return Int(shades[near.count / 2])
+        }
     }
 
     private static func disc(_ radius: Double) -> [Int] {

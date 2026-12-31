@@ -1,5 +1,9 @@
 import AVFoundation
 
+protocol LookMemory: Sendable {
+    func recall<Seen: Codable>(_ key: String, _ look: () throws -> Seen) throws -> Seen
+}
+
 /// Goes over the whole practice after it ends. The original video is only read, never changed.
 struct SwingAnalyzer {
     let movie: URL
@@ -8,8 +12,8 @@ struct SwingAnalyzer {
     let sound: SoundTrack?
     let livePoses: [Pose]
     let liveBall: BallTrack?
-    /// Looking takes nearly all the time, so the tests remember it here.
-    var recall: (SwingFinder.Place, Point?, () throws -> SwingLook) throws -> SwingLook = { try $2() }
+    /// Looking takes nearly all the time, so the tests remember what was seen.
+    var memory: LookMemory?
 
     func run(progress: @escaping (Double) -> Void) async throws -> [Swing] {
         let asset = AVURLAsset(url: movie)
@@ -95,60 +99,155 @@ struct SwingAnalyzer {
         return (poses, zip(samples, balls).map { BallTrack($0, of: $1) })
     }
 
-    /// Looks at a few places at a time, since decoding and pose detection leave each other idle.
+    /// Watching the ball only takes a few frames. Detecting the body is by far the slowest part, so that is done
+    /// only where a ball left or a swing shows in the live track.
     private func look(_ frames: FrameReader, at places: [SwingFinder.Place], poses: [Pose], ball: Point?, duration: Double,
-                      progress: (Double) -> Void) async throws -> [(time: Double, look: SwingLook)] {
-        let stance = Stance(poses)
-        return try await withThrowingTaskGroup(of: (Double, SwingLook).self) { group in
-            var waiting = places.makeIterator()
-            func start() {
-                guard let place = waiting.next() else { return }
-                group.addTask {
-                    (place.time, try recall(place, ball) {
-                        try look(frames, near: place, poses: poses, stance: stance, ball: ball, duration: duration)
-                    })
-                }
+                      progress: @escaping (Double) -> Void) async throws -> [(time: Double, look: SwingLook)] {
+        let stance = Stance(poses), live = places.map { Coarse(near: $0.time, poses) }
+        let seen = try await each(places.indices, atOnce: 6, progress: { progress($0 * 0.4) }) { i -> BallLook in
+            guard let ball else { return BallLook() }
+            return try recall("ball", places[i].time, ball) {
+                try watch(ball, frames, near: places[i].time, or: live[i].phases?.impact, torso: stance.size, duration: duration)
             }
-            for _ in 0..<3 { start() }
-            var looks: [(time: Double, look: SwingLook)] = []
-            while let look = try await group.next() {
-                looks.append(look)
-                progress(Double(looks.count) / Double(places.count))
-                start()
+        }
+        let trusted = ballTells(zip(live, seen).map { ($0, $1) })
+        return try await each(places.indices, atOnce: 3, progress: { progress(0.4 + $0 * 0.6) }) { i in
+            let place = places[i], ball = seen[i]
+            let left = (ball.exit?.clarity ?? 0) >= SwingFinder.convincing * 0.4
+            guard left || !trusted || live[i].shape > 0.35 && ball.wasThere() && !ball.stays() else {
+                return (place.time, SwingLook(path: live[i].path, phases: live[i].phases, poses: live[i].poses, ball: ball))
             }
-            return looks.sorted { $0.time < $1.time }
+            return (place.time, try recall("body", place.time, Point(x: ball.exit?.time ?? 0, y: trusted ? 1 : 0)) {
+                try look(frames, near: place, ball: ball, live: live[i], often: !trusted, poses: poses, stance: stance, duration: duration)
+            })
         }
     }
 
-    private func look(_ frames: FrameReader, near place: SwingFinder.Place, poses: [Pose], stance: Stance,
-                      ball: Point?, duration: Double) throws -> SwingLook {
-        func read(around moment: Double, until follow: Double, every step: Double, closely reach: Double) throws -> SwingLook {
-            let start = max(0, moment - 1.4), end = min(duration, moment + follow)
+    /// What the track made while recording already shows of one moment.
+    private struct Coarse {
+        let poses: [Pose]
+        let path: HandPath?
+        let phases: SwingPhases?
+        let shape: Double
+
+        init(near moment: Double, _ all: [Pose]) {
+            poses = all.filter { $0.time > moment - 6 && $0.time < moment + 5 }
+            let path = HandPath(poses), phases = path?.phases(near: moment)
+            shape = phases.flatMap { path?.shape($0) } ?? 0
+            (self.path, self.phases) = (path, phases)
+        }
+    }
+
+    /// Whether most balls that did not stay after a swing were seen leaving. Only then can the ball rule places out.
+    private func ballTells(_ seen: [(live: Coarse, ball: BallLook)]) -> Bool {
+        let swings = seen.filter { $0.live.shape > 0.7 && $0.ball.wasThere() && !$0.ball.stays() }
+        let left = swings.filter { ($0.ball.exit?.clarity ?? 0) >= SwingFinder.convincing }
+        return left.count >= 4 && left.count * 2 > swings.count
+    }
+
+    private func recall<Seen: Codable>(_ what: String, _ time: Double, _ with: Point?, _ look: () throws -> Seen) throws -> Seen {
+        try memory?.recall("\(what) \(time) \(with?.x ?? 0) \(with?.y ?? 0)", look) ?? look()
+    }
+
+    /// The video reader waits forever once all threads Swift shares are blocked, so the work gets its own.
+    private static let work = DispatchQueue(label: "FairwayPair.look", qos: .userInitiated, attributes: .concurrent)
+
+    private func each<Result: Sendable>(_ all: Range<Int>, atOnce: Int, progress: (Double) -> Void,
+                                        _ look: @escaping (Int) throws -> Result) async throws -> [Result] {
+        try await withThrowingTaskGroup(of: (Int, Result).self) { group in
+            var waiting = all.makeIterator()
+            func start() {
+                guard let next = waiting.next() else { return }
+                group.addTask {
+                    try Task.checkCancellation()
+                    return try await withCheckedThrowingContinuation { done in
+                        Self.work.async { done.resume(with: Swift.Result { (next, try look(next)) }) }
+                    }
+                }
+            }
+            for _ in 0..<atOnce { start() }
+            var results: [(Int, Result)] = []
+            while let result = try await group.next() {
+                results.append(result)
+                progress(Double(results.count) / Double(all.count))
+                start()
+            }
+            return results.sorted { $0.0 < $1.0 }.map(\.1)
+        }
+    }
+
+    private func watch(_ ball: Point, _ frames: FrameReader, near moment: Double, or other: Double?, torso: Double,
+                       duration: Double) throws -> BallLook {
+        var pictures = BallPictures(torso: torso)
+        try frames.pick(from: max(0, moment - 0.75), to: min(duration, moment + 1.15)) { all, free in
+            // About 15 a second will do. Most encoders give that many away.
+            let sparse = zip(free, free.dropFirst()).contains { $1 - $0 > 0.08 }
+            return (sparse ? all : free).reduce(into: []) { if $1 - ($0.last ?? -1) > 0.06 { $0.append($1) } }
+        } frame: { pictures.add($0, of: ball, at: $1) }
+        let moments = [moment] + [other].compactMap { $0 }.filter { (0.1...0.6).contains(abs($0 - moment)) }
+        func clearest(near moments: [Double]) -> BallExit? {
+            moments.compactMap { pictures.exit(near: $0) }.max { $0.clarity < $1.clarity }
+        }
+        guard let rough = clearest(near: moments), var exit = clearest(near: moments + [rough.time]) else {
+            let balls = pictures.resting(near: moment)
+            return BallLook(before: balls.before, after: balls.after)
+        }
+        let balls = pictures.resting(near: exit.time)
+        if exit.clarity >= SwingFinder.convincing * 0.4 {
+            // The few frames so far only tell roughly when. Now every frame counts.
+            try frames.pick(from: max(0, exit.time - 0.1), to: min(duration, exit.time + 0.1)) { all, _ in all }
+                frame: { pictures.add($0, of: ball, at: $1) }
+            pictures.sort()
+            exit = BallExit(time: pictures.exit(near: exit.time)?.time ?? exit.time, clarity: exit.clarity)
+        }
+        return BallLook(exit: exit, before: balls.before, after: balls.after)
+    }
+
+    /// Moments relative to impact at which the body is needed. Those the live track has are not looked at again.
+    private struct Grid {
+        let from, to, step: Double
+        var near = 0.0
+
+        /// More where the hands move fast. Twice as many change the numbers less than starting one frame later does.
+        static let swing = [Grid(from: -1.4, to: -0.5, step: 0.1, near: 0.05), Grid(from: -0.47, to: 0.11, step: 1.0 / 30, near: 0.017),
+                            Grid(from: 0.13, to: 0.34, step: 1.0 / 15, near: 0.03)]
+        /// Where the ball is no help, the body has to tell everything.
+        static let often = [Grid(from: -1.4, to: 0.3, step: 1.0 / 30), Grid(from: -0.12, to: 0.12, step: 1.0 / 60)]
+        /// Enough to find out when it was.
+        static let glimpse = [Grid(from: -1.4, to: 0.9, step: 1.0 / 15, near: 0.03)]
+    }
+
+    private func look(_ frames: FrameReader, near place: SwingFinder.Place, ball: BallLook, live: Coarse, often: Bool, poses: [Pose],
+                      stance: Stance, duration: Double) throws -> SwingLook {
+        let seen = poses.filter { $0.hands != nil }.map(\.time)
+        func read(around moment: Double, _ grids: [Grid]) throws -> SwingLook {
+            let wanted = grids.flatMap { grid in
+                stride(from: moment + grid.from, through: moment + grid.to, by: grid.step).filter { time in
+                    often || !seen.contains { abs($0 - time) < grid.near }
+                }
+            }
             let detector = PoseDetector(following: stance)
             var close: [Pose] = []
-            var pictures = BallPictures(torso: stance.size)
-            var next = 0.0
-            try frames.read(from: start, to: ball == nil ? end : min(duration, moment + 1.15)) { image, time in
-                if let ball { pictures.add(image, of: ball, at: time) }
-                guard time <= end, time >= next || abs(time - moment) < reach else { return }
-                next = time + step - 0.005
-                close.append(detector.detect(image, at: time))
+            if let first = wanted.min(), let last = wanted.max() {
+                try frames.pick(from: max(0, first - 0.02), to: min(duration, last + 0.02)) { all, _ in
+                    wanted.compactMap { moment in all.min { abs($0 - moment) < abs($1 - moment) } }
+                } frame: { close.append(detector.detect($0, at: $1)) }
             }
-            let around = poses.filter { ($0.time > moment - 6 && $0.time < start) || ($0.time > end && $0.time < moment + 5) }
+            // At full density the live track would only add its noise.
+            let window = often ? moment + grids[0].from...moment + grids[0].to : moment...moment
+            let around = poses.filter { $0.time > moment - 6 && $0.time < moment + 5 && !window.contains($0.time) }
             let all = (around + close).sorted { $0.time < $1.time }
-            let path = HandPath(all)
-            let phases = path?.phases(near: moment)
+            let path = HandPath(all), phases = path?.phases(near: moment)
             let fits = !place.ballLeft || abs((phases?.impact ?? moment) - moment) < 0.35
-            let balls = pictures.resting(near: moment)
-            return SwingLook(path: path, phases: fits ? phases : nil, poses: all,
-                             ballExit: pictures.exit(near: moment), ballsBefore: balls.before, ballsAfter: balls.after)
+            return SwingLook(path: path, phases: fits ? phases : nil, poses: all, ball: ball)
         }
-        var moment = place.time
-        if place.shape == nil, !place.ballLeft {
-            let glimpse = try read(around: moment, until: 0.9, every: 1.0 / 15, closely: 0)
-            if let phases = glimpse.phases { moment = phases.impact }
+        func moment() throws -> Double {
+            if let exit = ball.exit, exit.clarity >= SwingFinder.convincing
+                || live.phases.map({ abs($0.impact - exit.time) < 0.15 }) == true { return exit.time }
+            if place.ballLeft { return place.time }
+            return try live.phases?.impact ?? read(around: place.time, Grid.glimpse).phases?.impact ?? place.time
         }
-        return try read(around: moment, until: 0.3, every: 1.0 / 30, closely: 0.12)
+        return try read(around: moment(), often ? Grid.often : Grid.swing)
     }
 
     /// Nobody hits two shots within this time, so the clearest one counts.
@@ -188,39 +287,5 @@ struct SwingAnalyzer {
             }
         }
         return swings.sorted { $0.moment < $1.moment }
-    }
-}
-
-/// Reads the video at half size, which is all that pose detection and the ball need.
-struct FrameReader {
-    let asset: AVAsset
-    let track: AVAssetTrack
-    let size: CGSize
-
-    func read(from start: Double, to end: Double, frame: (CVPixelBuffer, Double) throws -> Void) throws {
-        let reader = try AVAssetReader(asset: asset)
-        let output = AVAssetReaderTrackOutput(track: track, outputSettings: [
-            kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange,
-            kCVPixelBufferWidthKey as String: Int(size.width / 2),
-            kCVPixelBufferHeightKey as String: Int(size.height / 2)
-        ])
-        output.alwaysCopiesSampleData = false
-        reader.timeRange = CMTimeRange(start: CMTime(seconds: start, preferredTimescale: 600),
-                                       end: CMTime(seconds: end, preferredTimescale: 600))
-        reader.add(output)
-        guard reader.startReading() else { throw reader.error ?? PracticeError(tr("原片无法读取。")) }
-        defer { reader.cancelReading() }
-        var more = true
-        while more {
-            try Task.checkCancellation()
-            more = try autoreleasepool {
-                guard let sample = output.copyNextSampleBuffer() else { return false }
-                if let image = CMSampleBufferGetImageBuffer(sample) {
-                    try frame(image, CMSampleBufferGetPresentationTimeStamp(sample).seconds)
-                }
-                return true
-            }
-        }
-        if reader.status == .failed { throw reader.error ?? PracticeError(tr("原片读取中断。")) }
     }
 }
