@@ -12,6 +12,72 @@ struct BallSample {
     let motion: Double
 }
 
+/// The brightness of a frame around the ball. The golfer fills the height of the frame, upright or not,
+/// so steps measured by height keep the ball about the same size.
+private struct BallView {
+    private let base: UnsafePointer<UInt8>
+    private let width, height, stride, x, y: Int
+    private let step: Double
+
+    /// Valid only while the image is locked.
+    init?(_ image: CVPixelBuffer, around ball: Point, steps: Double) {
+        guard let base = CVPixelBufferGetBaseAddressOfPlane(image, 0) else { return nil }
+        self.base = UnsafePointer(base.assumingMemoryBound(to: UInt8.self))
+        width = CVPixelBufferGetWidthOfPlane(image, 0)
+        height = CVPixelBufferGetHeightOfPlane(image, 0)
+        stride = CVPixelBufferGetBytesPerRowOfPlane(image, 0)
+        step = Double(height) / steps
+        x = Int(ball.x * Double(width))
+        y = Int(ball.y * Double(height))
+    }
+
+    func patch(_ columns: ClosedRange<Int>, _ rows: ClosedRange<Int>) -> [UInt8] {
+        rows.flatMap { row in
+            columns.map { column in
+                base[min(max(y + Int(Double(row) * step), 0), height - 1) * stride
+                     + min(max(x + Int(Double(column) * step), 0), width - 1)]
+            }
+        }
+    }
+}
+
+/// Small pictures of the ball and the ground around it, taken near one departure.
+struct BallPictures {
+    private static let side = 45
+    private var taken: [(time: Double, pixels: [UInt8])] = []
+
+    mutating func add(_ image: CVPixelBuffer, of ball: Point, at time: Double) {
+        CVPixelBufferLockBaseAddress(image, .readOnly)
+        defer { CVPixelBufferUnlockBaseAddress(image, .readOnly) }
+        let reach = Self.side / 2
+        guard let view = BallView(image, around: ball, steps: 360) else { return }
+        taken.append((time, view.patch(-reach...reach, -reach...reach)))
+    }
+
+    /// How surely only the ball vanished. A club put down in front of it changes much more of the picture.
+    func onlyBallGone(at time: Double) -> Double {
+        let before = typical(from: time - 0.73, to: time - 0.3), after = typical(from: time + 0.3, to: time + 0.73)
+        let justBefore = typical(from: time - 0.36, to: time - 0.1), later = typical(from: time + 0.7, to: time + 1.13)
+        return max(gone(before, after), 0.95 * gone(justBefore, after), 0.97 * gone(before, later))
+    }
+
+    private func gone(_ before: [Double]?, _ after: [Double]?) -> Double {
+        guard let before, let after else { return 0 }
+        let drop = zip(before, after).map { $0 - $1 }
+        let middle = 13..<32
+        let ball = drop.indices.filter { middle.contains($0 % Self.side) && middle.contains($0 / Self.side) }
+            .reduce(0.0) { $0 + min(1, max(0, (drop[$1] - 30) / 64)) }
+        let spread = Double(drop.filter { abs($0) > 21 }.count) / 45
+        return min(ball, 25) / (1 + spread * spread)
+    }
+
+    private func typical(from start: Double, to end: Double) -> [Double]? {
+        let near = taken.filter { (start...end).contains($0.time) }
+        guard near.count >= 5 else { return nil }
+        return near[0].pixels.indices.map { i in Double(near.map { $0.pixels[i] }.sorted()[near.count / 2]) }
+    }
+}
+
 /// Measures the spot in frames of any size, about 30 times a second.
 final class BallGauge {
     private let ball: Point
@@ -24,19 +90,9 @@ final class BallGauge {
         guard time >= next else { return nil }
         CVPixelBufferLockBaseAddress(image, .readOnly)
         defer { CVPixelBufferUnlockBaseAddress(image, .readOnly) }
-        guard let base = CVPixelBufferGetBaseAddressOfPlane(image, 0)?.assumingMemoryBound(to: UInt8.self) else { return nil }
+        guard let view = BallView(image, around: ball, steps: 540) else { return nil }
         next = time + BallSample.interval - 0.005
-        let width = CVPixelBufferGetWidthOfPlane(image, 0), height = CVPixelBufferGetHeightOfPlane(image, 0)
-        let stride = CVPixelBufferGetBytesPerRowOfPlane(image, 0)
-        let step = max(1, min(width, height) / 540), x = Int(ball.x * Double(width)), y = Int(ball.y * Double(height))
-        func patch(_ columns: ClosedRange<Int>, _ rows: ClosedRange<Int>) -> [UInt8] {
-            rows.flatMap { row in
-                columns.map { column in
-                    base[min(max(y + row * step, 0), height - 1) * stride + min(max(x + column * step, 0), width - 1)]
-                }
-            }
-        }
-        let spot = patch(-10...10, -10...10), around = patch(-22...22, -19...11)
+        let spot = view.patch(-10...10, -10...10), around = view.patch(-22...22, -19...11)
         defer { last = around }
         let brightest = spot.sorted(by: >).prefix(22).map(Double.init)
         let changes = zip(around, last).map { abs(Double($0) - Double($1)) }
@@ -74,12 +130,17 @@ struct BallTrack {
         let strength: Double
     }
 
+    let ball: Point
     private let samples: [BallSample]
 
-    init(_ samples: [BallSample]) { self.samples = samples }
+    init(_ samples: [BallSample], of ball: Point) {
+        self.samples = samples
+        self.ball = ball
+    }
 
-    init?(url: URL) {
-        guard let data = try? Data(contentsOf: url), data.count >= 16 else { return nil }
+    init?(url: URL, of ball: Point?) {
+        guard let ball, let data = try? Data(contentsOf: url), data.count >= 16 else { return nil }
+        self.ball = ball
         let values = data.withUnsafeBytes { raw in
             (0..<raw.count / 4).map { Double(raw.loadUnaligned(fromByteOffset: $0 * 4, as: Float.self)) }
         }

@@ -5,6 +5,8 @@ struct SwingLook {
     let path: HandPath?
     let phases: SwingPhases?
     let poses: [Pose]
+    /// How surely only the ball vanished, or 0 when it did not.
+    let ballGone: Double
 }
 
 /// Weighs sound, movement and the ball. The weights are starting values, to be tuned on real range video.
@@ -27,6 +29,8 @@ struct SwingFinder {
 
         var state: SwingState { score >= 0.7 ? .kept : score >= 0.25 ? .pending : .ignored }
     }
+
+    private static let convincing = 4.0
 
     let hits: [SoundHit]
     let poses: [Pose]
@@ -140,7 +144,8 @@ struct SwingFinder {
 
     // MARK: Is it a swing
 
-    func judge(_ look: SwingLook, near moment: Double, habits: Habits? = nil, ballIsVisible: Bool = false) -> Verdict {
+    func judge(_ look: SwingLook, near moment: Double, habits: Habits? = nil, usualBall: Double? = nil,
+               ballIsVisible: Bool = false) -> Verdict {
         let shape = look.phases.flatMap { phases in look.path.map { $0.shape(phases) } }
         let swung = look.phases.map { $0.impact + (habits?.lag ?? 0) } ?? moment
         let gone = departures.filter { abs($0.time - swung) < 0.35 }.min { abs($0.time - swung) < abs($1.time - swung) }
@@ -160,7 +165,7 @@ struct SwingFinder {
         let sound = best.map(match) ?? 0
         let heard = sound > 0.25 ? best : nil
         let impact = heard?.time ?? expected
-        let left = gone != nil ? true : ball?.stays(at: impact) == true ? false : nil
+        let left = gone != nil && look.ballGone >= Self.convincing ? true : ball?.stays(at: impact) == true ? false : nil
 
         let still = shape == nil && look.path?.covers(moment - 0.7, moment + 0.7) == true
 
@@ -168,9 +173,13 @@ struct SwingFinder {
         if still { score -= 2 }
         // Habits come from swings that could be read, so this golfer's hands are normally in view.
         if !still, shape == nil, habits != nil, left != true { score -= 1.5 }
-        if left == true { score += 3.2 }
         if heard != nil, let habits, let path = look.path, let phases = look.phases {
             score += 0.8 * likeness(path.outline(around: phases.impact), habits.outline)
+        }
+        if left == true {
+            score += 3.2
+            // Heard, or looking just like the other balls of the day: that settles it, even with the golfer out of sight.
+            if heard != nil || usualBall.map({ look.ballGone >= $0 * 0.8 }) == true { score = max(score, 2) }
         }
         // Someone else's shot can land exactly on a practice swing. With the ball still there, let the golfer decide.
         if left == false, ballIsVisible { score = min(score - 2.5, 0.5) }
@@ -206,9 +215,15 @@ struct SwingFinder {
             })
     }
 
-    /// Until a few balls were seen leaving, a ball that "stays" may just be a white shoe or a mark on the mat.
+    /// Until a ball was seen leaving, one that "stays" may just be a white shoe or a mark on the mat.
     static func ballIsVisible(in verdicts: [Verdict]) -> Bool {
-        verdicts.filter { $0.ballLeft == true && $0.hit != nil }.count >= 3
+        verdicts.contains { $0.ballLeft == true && $0.hit != nil }
+    }
+
+    /// How clearly a ball usually vanishes in this practice, known from the second one on.
+    static func usualBall(of looks: [SwingLook]) -> Double? {
+        let clear = looks.map(\.ballGone).filter { $0 >= convincing }
+        return clear.count >= 2 ? clear.median : nil
     }
 
     // MARK: Where it starts and ends

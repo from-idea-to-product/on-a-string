@@ -30,13 +30,15 @@ struct SwingAnalyzer {
 
         let finder = SwingFinder(hits: hits, poses: poses, ball: ball, duration: duration)
         let places = finder.places(in: 0...duration)
-        let looks = try await look(frames, at: places, poses: poses, duration: duration) { progress(base + (0.9 - base) * $0) }
+        let looks = try await look(frames, at: places, poses: poses, ball: ball?.ball, duration: duration) { progress(base + (0.9 - base) * $0) }
 
         let first = distinct(looks.map { (look: $0.look, verdict: finder.judge($0.look, near: $0.time)) })
         let habits = SwingFinder.habits(of: first)
+        let usualBall = SwingFinder.usualBall(of: looks.map(\.look))
         let ballIsVisible = SwingFinder.ballIsVisible(in: first.map(\.verdict))
         func judge(_ looks: [(time: Double, look: SwingLook)]) -> [(look: SwingLook, verdict: SwingFinder.Verdict)] {
-            looks.map { ($0.look, finder.judge($0.look, near: $0.time, habits: habits, ballIsVisible: ballIsVisible)) }
+            looks.map { ($0.look, finder.judge($0.look, near: $0.time, habits: habits, usualBall: usualBall,
+                                                  ballIsVisible: ballIsVisible)) }
         }
         var found = judge(looks)
 
@@ -44,7 +46,7 @@ struct SwingAnalyzer {
         let missed = SwingFinder.gaps(between: kept, duration: duration)
             .flatMap { finder.places(in: $0, sensitive: true) }
             .filter { place in !places.contains { abs($0.time - place.time) < 0.7 } }
-        found += judge(try await look(frames, at: missed, poses: poses, duration: duration) { progress(0.9 + 0.1 * $0) })
+        found += judge(try await look(frames, at: missed, poses: poses, ball: ball?.ball, duration: duration) { progress(0.9 + 0.1 * $0) })
         let swings = distinct(found).map { swing($0.look, $0.verdict, finder) }
         return Self.attach(marks, to: swings, duration: duration)
     }
@@ -77,18 +79,18 @@ struct SwingAnalyzer {
             if wanted { poses.append(detector.detect(image, at: time)) }
             progress(time / duration)
         }
-        return (poses, samples.map(BallTrack.init))
+        return (poses, zip(samples, balls).map { BallTrack($0, of: $1) })
     }
 
     /// Looks at a few places at a time, since decoding and pose detection leave each other idle.
-    private func look(_ frames: FrameReader, at places: [SwingFinder.Place], poses: [Pose], duration: Double,
+    private func look(_ frames: FrameReader, at places: [SwingFinder.Place], poses: [Pose], ball: Point?, duration: Double,
                       progress: (Double) -> Void) async throws -> [(time: Double, look: SwingLook)] {
         let stance = Stance(poses)
         return try await withThrowingTaskGroup(of: (Double, SwingLook).self) { group in
             var waiting = places.makeIterator()
             func start() {
                 guard let place = waiting.next() else { return }
-                group.addTask { (place.time, try look(frames, near: place, poses: poses, stance: stance, duration: duration)) }
+                group.addTask { (place.time, try look(frames, near: place, poses: poses, stance: stance, ball: ball, duration: duration)) }
             }
             for _ in 0..<3 { start() }
             var looks: [(time: Double, look: SwingLook)] = []
@@ -102,14 +104,16 @@ struct SwingAnalyzer {
     }
 
     private func look(_ frames: FrameReader, near place: SwingFinder.Place, poses: [Pose], stance: Stance,
-                      duration: Double) throws -> SwingLook {
+                      ball: Point?, duration: Double) throws -> SwingLook {
         func read(around moment: Double, until follow: Double, every step: Double, closely reach: Double) throws -> SwingLook {
             let start = max(0, moment - 1.4), end = min(duration, moment + follow)
             let detector = PoseDetector(following: stance)
             var close: [Pose] = []
+            var pictures = BallPictures()
             var next = 0.0
-            try frames.read(from: start, to: end) { image, time in
-                guard time >= next || abs(time - moment) < reach else { return }
+            try frames.read(from: start, to: place.ballLeft ? min(duration, moment + 1.15) : end) { image, time in
+                if place.ballLeft, let ball { pictures.add(image, of: ball, at: time) }
+                guard time <= end, time >= next || abs(time - moment) < reach else { return }
                 next = time + step - 0.005
                 close.append(detector.detect(image, at: time))
             }
@@ -118,7 +122,8 @@ struct SwingAnalyzer {
             let path = HandPath(all)
             let phases = path?.phases(near: moment)
             let fits = !place.ballLeft || abs((phases?.impact ?? moment) - moment) < 0.35
-            return SwingLook(path: path, phases: fits ? phases : nil, poses: all)
+            return SwingLook(path: path, phases: fits ? phases : nil, poses: all,
+                             ballGone: place.ballLeft ? pictures.onlyBallGone(at: moment) : 0)
         }
         var moment = place.time
         if place.shape == nil, !place.ballLeft {

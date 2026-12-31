@@ -4,7 +4,7 @@ import Foundation
 /// Finds the ball when the golfer did not point it out: something small, white and compact in the
 /// foreground that comes and goes in the same spot all practice long.
 struct BallFinder {
-    private static let short = 360
+    private static let tall = 360
     private var width = 0
     private var height = 0
     private var frames = 0.0
@@ -46,7 +46,7 @@ struct BallFinder {
         guard let base = CVPixelBufferGetBaseAddressOfPlane(image, 0)?.assumingMemoryBound(to: UInt8.self) else { return nil }
         let full = (x: CVPixelBufferGetWidthOfPlane(image, 0), y: CVPixelBufferGetHeightOfPlane(image, 0))
         let stride = CVPixelBufferGetBytesPerRowOfPlane(image, 0)
-        let scale = max(1, Double(min(full.x, full.y)) / Double(Self.short))
+        let scale = max(1, Double(full.y) / Double(Self.tall))
         width = Int(Double(full.x) / scale)
         height = Int(Double(full.y) / scale)
         func span(_ i: Int) -> Range<Int> { Int(Double(i) * scale)..<Int(Double(i + 1) * scale) }

@@ -181,11 +181,11 @@ struct ShareItem: Identifiable {
         phase = .analyzing
         progress = 0
         UIApplication.shared.isIdleTimerDisabled = true
-        let analyzer = SwingAnalyzer(movie: round.movie,
-                                     setup: (try? round.loadSetup()) ?? PracticeSetup(),
+        let setup = (try? round.loadSetup()) ?? PracticeSetup()
+        let analyzer = SwingAnalyzer(movie: round.movie, setup: setup,
                                      marks: marks, sound: SoundTrack(url: round.sound),
                                      livePoses: PoseLog.load(round.poses),
-                                     liveBall: BallTrack(url: round.ball))
+                                     liveBall: BallTrack(url: round.ball, of: setup.ball))
         analysis = Task {
             do {
                 swings = try await analyzer.run { done in
