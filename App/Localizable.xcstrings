@@ -1,6 +1,7 @@
 {
   "sourceLanguage" : "zh-Hans",
   "strings" : {
+    "%@" : {},
     "%@  %@" : {
       "localizations" : {
         "zh-Hans" : {
@@ -12,7 +13,6 @@
       }
     },
     "%@ %@" : {
-      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -437,17 +437,6 @@
                 }
               }
             }
-          }
-        }
-      }
-    },
-    "关" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Off"
           }
         }
       }
@@ -1134,17 +1123,6 @@
         }
       }
     },
-    "开" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "On"
-          }
-        }
-      }
-    },
     "开始录制" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1427,17 +1405,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Finish"
-          }
-        }
-      }
-    },
-    "收起" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Done"
           }
         }
       }
@@ -1871,13 +1838,13 @@
         }
       }
     },
-    "点一下画面里的球，识别会准很多。" : {
+    "点一下球，切得更准" : {
       "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tap the ball in the picture. It helps a lot."
+            "value" : "Tap the ball for cleaner cuts"
           }
         }
       }
@@ -2021,17 +1988,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "A good shot and a miss"
-          }
-        }
-      }
-    },
-    "确认全身和举杆最高点都在画面里。" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Check that your whole body and the top of your swing are in view."
           }
         }
       }

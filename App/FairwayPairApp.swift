@@ -100,10 +100,12 @@ struct LanguageMenu: View {
 }
 
 struct SettingsMenu: View {
+    @AppStorage("confirmSound") private var confirmSound = true
     var body: some View {
         Menu {
             Section(tr("语言")) { LanguagePicker() }
             SoundToggle()
+            Toggle(tr("语音确认标记"), systemImage: "waveform", isOn: $confirmSound).menuActionDismissBehavior(.disabled)
         } label: { Image(systemName: "slider.horizontal.3") }
             .menuStyle(.button).buttonStyle(Tool()).accessibilityLabel(tr("设置"))
     }
@@ -186,21 +188,28 @@ private struct Analyzing: View {
 private struct BallPicker: View {
     @Binding var ball: Point?
     let enabled: Bool
+    @State private var landing = false
+
     var body: some View {
         GeometryReader { frame in
             ZStack {
                 Color.clear.contentShape(Rectangle())
                 if let ball {
-                    Circle().stroke(lime, lineWidth: 2)
-                        .frame(width: frame.size.width * 0.08)
+                    Circle().stroke(lime, lineWidth: 3)
+                        .shadow(color: .black.opacity(0.5), radius: 4)
+                        .frame(width: frame.size.width * 0.13)
+                        .scaleEffect(landing ? 1.7 : 1)
                         .position(x: ball.x * frame.size.width, y: ball.y * frame.size.height)
                 }
             }
             .onTapGesture { place in
                 guard enabled else { return }
                 ball = Point(x: place.x / frame.size.width, y: place.y / frame.size.height)
+                landing = true
+                withAnimation(.spring(duration: 0.35, bounce: 0.4)) { landing = false }
             }
         }
+        .sensoryFeedback(.impact, trigger: ball?.x)
     }
 }
 
@@ -277,7 +286,7 @@ private struct SetupDiagram: View {
 
 private struct CameraScreen: View {
     @ObservedObject var model: PracticeModel
-    /// The explanation opens by itself only until the first recording.
+    /// The explanation opens by itself only until the golfer has once gone on from it.
     @AppStorage("knowsSetup") private var knowsSetup = false
     @State private var explaining = false
     private var recording: Bool { model.phase == .recording }
@@ -295,7 +304,7 @@ private struct CameraScreen: View {
                     }
                 }
                 .overlay(alignment: .top) { header.padding(12) }
-                .overlay(alignment: .bottom) { lower.padding(12) }
+                .overlay(alignment: .bottom) { if recording { marks.padding(12) } }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             if !model.notice.isEmpty { Text(model.notice).font(.caption).foregroundStyle(amber).padding(.horizontal, 16) }
             Group {
@@ -303,8 +312,7 @@ private struct CameraScreen: View {
                     Button(tr("结束练习")) { model.capture.end() }
                 } else {
                     Button(tr("开始录制")) {
-                        knowsSetup = true
-                        explaining = false
+                        understood()
                         model.start()
                     }.disabled(model.phase == .starting)
                 }
@@ -312,52 +320,60 @@ private struct CameraScreen: View {
         }
         .padding(.bottom, 4)
         .onAppear { explaining = !knowsSetup }
+        .onChange(of: model.ball?.x) { if model.ball != nil { understood() } }
     }
 
-    private var header: some View {
-        VStack(spacing: 10) {
+    private func understood() {
+        knowsSetup = true
+        withAnimation(.snappy) { explaining = false }
+    }
+
+    /// Everything to read stays up here, away from the ball.
+    @ViewBuilder private var header: some View {
+        if recording {
             HStack {
-                if recording {
-                    HStack(spacing: 8) {
-                        Circle().fill(.red).frame(width: 10, height: 10)
-                        Text(clock(model.seconds)).monospacedDigit().bold()
-                    }.modifier(Pill())
-                    Spacer()
-                    if !model.listening.isEmpty { Text(model.listening).font(.footnote).modifier(Pill()) }
-                } else {
+                HStack(spacing: 8) {
+                    Circle().fill(.red).frame(width: 10, height: 10)
+                    Text(clock(model.seconds)).monospacedDigit().bold()
+                }.modifier(Pill())
+                Spacer()
+                if !model.listening.isEmpty { Text(model.listening).font(.footnote).modifier(Pill()) }
+            }
+        } else {
+            VStack(spacing: 10) {
+                ZStack {
                     Button { model.leaveCamera() } label: { Image(systemName: "chevron.left") }
                         .buttonStyle(Tool()).disabled(model.phase == .starting).accessibilityLabel(tr("返回"))
-                    Spacer()
-                    Button { model.confirmSound.toggle() } label: {
-                        Image(systemName: model.confirmSound ? "speaker.wave.2.fill" : "speaker.slash.fill")
-                    }
-                    .buttonStyle(Tool()).accessibilityLabel(tr("语音确认标记")).accessibilityValue(model.confirmSound ? tr("开") : tr("关"))
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    Button { withAnimation(.snappy) { explaining.toggle() } } label: {
+                        HStack(spacing: 6) {
+                            Text("\(model.side.title) · \(model.leftHanded ? tr("左手") : tr("右手"))")
+                            Image(systemName: "chevron.down").font(.footnote.weight(.bold)).rotationEffect(.degrees(explaining ? 180 : 0))
+                        }
+                    }.buttonStyle(Chip()).accessibilityHint(tr("机位"))
                 }
-            }
-            if !recording, model.ball == nil {
-                Text(tr("点一下画面里的球，识别会准很多。")).font(.footnote.weight(.semibold)).foregroundStyle(amber).modifier(Pill())
+                if explaining {
+                    setup.transition(.opacity.combined(with: .move(edge: .top)))
+                } else if model.ball == nil {
+                    hint.modifier(Pill())
+                }
             }
         }
     }
 
-    @ViewBuilder private var lower: some View {
-        if recording {
-            HStack(spacing: 10) {
-                ForEach(ShotKind.allCases, id: \.self) { kind in
-                    let count = model.marks.filter { $0.kind == kind }.count
-                    Button { model.capture.manual(kind) } label: {
-                        Text("\(kind.command)  \(count)").bold().monospacedDigit().foregroundStyle(kind.tint)
-                            .frame(maxWidth: .infinity, minHeight: 52).background(.thinMaterial, in: Capsule())
-                    }
+    private var hint: some View {
+        Text(tr("点一下球，切得更准")).font(.subheadline.weight(.semibold)).foregroundStyle(lime)
+    }
+
+    private var marks: some View {
+        HStack(spacing: 10) {
+            ForEach(ShotKind.allCases, id: \.self) { kind in
+                let count = model.marks.filter { $0.kind == kind }.count
+                Button { model.capture.manual(kind) } label: {
+                    Text("\(kind.command)  \(count)").bold().monospacedDigit().foregroundStyle(kind.tint)
+                        .frame(maxWidth: .infinity, minHeight: 52).background(.thinMaterial, in: Capsule())
                 }
             }
-        } else if explaining {
-            setup
-        } else {
-            Button { explaining = true } label: {
-                Label("\(model.side.title) · \(model.leftHanded ? tr("左手") : tr("右手"))", systemImage: "slider.horizontal.3")
-            }
-            .buttonStyle(Chip()).frame(maxWidth: .infinity, alignment: .leading).accessibilityHint(tr("机位"))
         }
     }
 
@@ -373,16 +389,9 @@ private struct CameraScreen: View {
                 }.pickerStyle(.segmented)
             }
             SetupGuide(side: model.side, leftHanded: model.leftHanded)
-            HStack {
-                Text(tr("确认全身和举杆最高点都在画面里。")).font(.footnote).foregroundStyle(.secondary)
-                Spacer()
-                Button(tr("收起")) {
-                    knowsSetup = true
-                    explaining = false
-                }.buttonStyle(Chip())
-            }
+            if model.ball == nil { hint.frame(maxWidth: .infinity) }
         }
-        .padding(14).background(ink.opacity(0.88), in: RoundedRectangle(cornerRadius: 22))
+        .padding(14).background(ink.opacity(0.9), in: RoundedRectangle(cornerRadius: 22))
     }
 }
 
