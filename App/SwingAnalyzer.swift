@@ -110,15 +110,15 @@ struct SwingAnalyzer {
                       ball: Point?, duration: Double, progress: @escaping (Double) -> Void) async throws
         -> (looks: [(time: Double, look: SwingLook)], trusted: Bool) {
         let stance = Stance(poses), live = places.map { Coarse(near: $0.time, poses) }
-        func everything() async throws -> [(time: Double, look: SwingLook)] {
+        func everything(after share: Double) async throws -> [(time: Double, look: SwingLook)] {
             let looks = try await each(AsyncStream(places.indices), atOnce: 3) { i in
                 (i, try recall("all", places[i].time, ball) {
                     try look(frames, near: places[i], poses: poses, stance: stance, ball: ball, duration: duration)
                 })
-            } done: { count, _, _ in progress(Double(count) / Double(places.count)) }
+            } done: { count, _, _ in progress(share + (1 - share) * Double(count) / Double(places.count)) }
             return looks.sorted { $0.0 < $1.0 }.map { (places[$0.0].time, $0.1) }
         }
-        if known == false || ball == nil { return (try await everything(), false) }
+        if known == false || ball == nil { return (try await everything(after: 0), false) }
         @Sendable func body(_ i: Int, _ seen: BallLook) throws -> SwingLook {
             try recall("body", places[i].time, Point(x: seen.exit?.time ?? 0, y: 0)) {
                 try quickLook(frames, near: places[i], ball: seen, at: ball, live: live[i], poses: poses, stance: stance, duration: duration)
@@ -146,10 +146,10 @@ struct SwingAnalyzer {
         }
         // Hands well in view that hardly moved hit nothing.
         let idle = places.indices.filter { !places[$0].ballLeft && live[$0].isIdle }
-        try await watchBall(places.indices.filter { !idle.contains($0) }, done: 0.7)
+        try await watchBall(places.indices.filter { !idle.contains($0) }, done: 0.2)
         found.finish()
 
-        guard known == true || ballTells(zip(live, seen).map { ($0, $1) }) else { return (try await everything(), false) }
+        guard known == true || ballTells(zip(live, seen).map { ($0, $1) }) else { return (try await everything(after: 0.2), false) }
         var looks = Dictionary(uniqueKeysWithValues: try await early)
         let rest = places.indices.filter { i in
             let left = (seen[i].exit?.clarity ?? 0) >= SwingFinder.convincing * 0.4
@@ -161,7 +161,7 @@ struct SwingAnalyzer {
         }
         try await each(AsyncStream(rest), atOnce: 5) { try body($0, seen[$0]) } done: { count, place, look in
             looks[place] = look
-            progress(0.7 + 0.3 * Double(count) / Double(rest.count))
+            progress(0.2 + 0.8 * Double(count) / Double(rest.count))
         }
         return (places.indices.map { i in
             let look = looks[i] ?? twin(i).flatMap { looks[$0] }
