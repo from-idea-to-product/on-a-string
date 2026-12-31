@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="390" height="844" viewBox="0 0 390 844"><defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#081513"></stop><stop offset="1" stop-color="#14403A"></stop></linearGradient><linearGradient id="grass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1F5C48"></stop><stop offset="1" stop-color="#0B2A22"></stop></linearGradient></defs>
+<rect width="390" height="520" fill="url(#sky)"></rect>
+<path d="M0 470 C70 448 130 462 195 452 S330 440 390 458 V540 H0 Z" fill="#0F332C"></path>
+<path d="M0 500 C120 482 270 482 390 500 V844 H0 Z" fill="url(#grass)"></path>
+</svg>

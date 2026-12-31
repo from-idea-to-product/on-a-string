@@ -133,26 +133,20 @@ struct Notice: View {
 private struct Welcome: View {
     @ObservedObject var model: PracticeModel
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
-                HStack { Spacer(); LanguageMenu() }.padding(.bottom, 40)
-                Image("Logo").resizable().frame(width: 80, height: 80)
-                    .clipShape(RoundedRectangle(cornerRadius: 18)).accessibilityHidden(true)
-                Text(tr("留两杆")).font(.system(size: 48, weight: .bold))
-                Text(tr("把手机竖放在 2–3 米外，拍到全身。\n练完自动切出每一杆，也可以当场说好坏。"))
-                    .foregroundStyle(.secondary).lineSpacing(5)
-                ForEach(ShotKind.allCases, id: \.self) { kind in
-                    Label(kind.command, systemImage: "waveform")
-                        .font(.title2.bold()).foregroundStyle(kind.tint)
-                }
-                Notice(model: model)
-                Text(tr("整场录像和现场声音只存在这台手机，删除练习时一起删除。请保持应用在前台。"))
-                    .font(.footnote).foregroundStyle(.secondary)
-            }.padding(24)
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .top) {
+                Text(tr("留两杆")).font(.system(size: 52, weight: .heavy)).lineLimit(1).minimumScaleFactor(0.6)
+                Spacer()
+                LanguageMenu()
+            }
+            Text(tr("架好手机，只管打。")).font(.title3).foregroundStyle(.white.opacity(0.85))
+            Image("Flight").resizable().scaledToFit()
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom).accessibilityHidden(true)
+            Notice(model: model)
+            Button(tr("开始练习")) { Task { await model.prepare() } }.buttonStyle(Primary())
         }
-        .safeAreaInset(edge: .bottom) {
-            Button(tr("开始练习")) { Task { await model.prepare() } }.buttonStyle(Primary()).padding(.horizontal, 24).padding(.bottom, 12)
-        }
+        .padding(.horizontal, 24).padding(.top, 12).padding(.bottom, 12)
+        .background { Image("Range").resizable().scaledToFill().ignoresSafeArea().accessibilityHidden(true) }
     }
 }
 

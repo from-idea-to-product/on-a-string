@@ -1026,6 +1026,17 @@
         }
       }
     },
+    "喜欢" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Love it"
+          }
+        }
+      }
+    },
     "坏球" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1532,17 +1543,6 @@
         }
       }
     },
-    "把手机竖放在 2–3 米外，拍到全身。\n练完自动切出每一杆，也可以当场说好坏。" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Stand the phone upright 2–3 m away with your whole body in view.\nEvery shot is cut out for you afterwards, and you can call it good or a miss on the spot."
-          }
-        }
-      }
-    },
     "抬起 %@" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1660,17 +1660,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Position in the practice"
-          }
-        }
-      }
-    },
-    "整场录像和现场声音只存在这台手机，删除练习时一起删除。请保持应用在前台。" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The video and its sound stay on this phone until you delete the practice. Keep the app on screen."
           }
         }
       }
@@ -1858,6 +1847,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Camera angle"
+          }
+        }
+      }
+    },
+    "架好手机，只管打。" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Set up your phone, then just swing."
           }
         }
       }
