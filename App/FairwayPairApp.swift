@@ -277,72 +277,117 @@ private struct SetupDiagram: View {
 
 private struct CameraScreen: View {
     @ObservedObject var model: PracticeModel
-    var recording: Bool { model.phase == .recording }
+    /// The explanation opens by itself only until the first recording.
+    @AppStorage("knowsSetup") private var knowsSetup = false
+    @State private var explaining = false
+    private var recording: Bool { model.phase == .recording }
 
     var body: some View {
-        VStack(spacing: 12) {
+        VStack(spacing: 8) {
+            Preview(session: model.capture.session)
+                .aspectRatio(9.0 / 16.0, contentMode: .fit)
+                .overlay { BallPicker(ball: $model.ball, enabled: model.phase == .ready) }
+                .clipShape(RoundedRectangle(cornerRadius: 18))
+                .overlay {
+                    if !model.message.isEmpty {
+                        Text(model.message).font(.title.bold()).padding()
+                            .background(ink.opacity(0.9), in: Capsule())
+                    }
+                }
+                .overlay(alignment: .top) { header.padding(12) }
+                .overlay(alignment: .bottom) { lower.padding(12) }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            if !model.notice.isEmpty { Text(model.notice).font(.caption).foregroundStyle(amber).padding(.horizontal, 16) }
+            Group {
+                if recording {
+                    Button(tr("结束练习")) { model.capture.end() }
+                } else {
+                    Button(tr("开始录制")) {
+                        knowsSetup = true
+                        explaining = false
+                        model.start()
+                    }.disabled(model.phase == .starting)
+                }
+            }.buttonStyle(Primary()).padding(.horizontal, 16)
+        }
+        .padding(.bottom, 4)
+        .onAppear { explaining = !knowsSetup }
+    }
+
+    private var header: some View {
+        VStack(spacing: 10) {
             HStack {
                 if recording {
-                    Circle().fill(.red).frame(width: 10, height: 10)
+                    HStack(spacing: 8) {
+                        Circle().fill(.red).frame(width: 10, height: 10)
+                        Text(clock(model.seconds)).monospacedDigit().bold()
+                    }.modifier(Pill())
+                    Spacer()
+                    if !model.listening.isEmpty { Text(model.listening).font(.footnote).modifier(Pill()) }
                 } else {
                     Button { model.leaveCamera() } label: { Image(systemName: "chevron.left") }
                         .buttonStyle(Tool()).disabled(model.phase == .starting).accessibilityLabel(tr("返回"))
-                }
-                Text(recording ? clock(model.seconds) : tr("竖屏取景"))
-                    .monospacedDigit().bold()
-                Spacer()
-                if recording {
-                    Text(model.listening).font(.footnote)
-                } else {
+                    Spacer()
                     Button { model.confirmSound.toggle() } label: {
                         Image(systemName: model.confirmSound ? "speaker.wave.2.fill" : "speaker.slash.fill")
                     }
                     .buttonStyle(Tool()).accessibilityLabel(tr("语音确认标记")).accessibilityValue(model.confirmSound ? tr("开") : tr("关"))
                 }
             }
-            Preview(session: model.capture.session)
-                .aspectRatio(9.0 / 16.0, contentMode: .fit)
-                .overlay { BallPicker(ball: $model.ball, enabled: model.phase == .ready) }
-                .clipShape(RoundedRectangle(cornerRadius: 18))
-                .overlay(alignment: .center) {
-                    if !model.message.isEmpty {
-                        Text(model.message).font(.title.bold()).padding()
-                            .background(ink.opacity(0.9), in: Capsule())
-                    }
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-            if !model.notice.isEmpty { Text(model.notice).font(.caption).foregroundStyle(amber) }
-            if recording {
-                HStack {
-                    ForEach(ShotKind.allCases, id: \.self) { kind in
-                        Button {
-                            model.capture.manual(kind)
-                        } label: {
-                            let count = model.marks.filter { $0.kind == kind }.count
-                            Text("\(kind.command)  \(count)").bold()
-                                .frame(maxWidth: .infinity, minHeight: 52)
-                                .background(kind.tint.opacity(0.14), in: RoundedRectangle(cornerRadius: 14))
-                                .foregroundStyle(kind.tint)
-                        }
-                    }
-                }
-                Button(tr("结束练习")) { model.capture.end() }.buttonStyle(Primary())
-            } else {
-                HStack {
-                    Picker(tr("机位"), selection: $model.side) {
-                        ForEach(CameraSide.allCases, id: \.self) { Text($0.title) }
-                    }.pickerStyle(.segmented)
-                    Picker(tr("惯用手"), selection: $model.leftHanded) {
-                        Text(tr("右手")).tag(false)
-                        Text(tr("左手")).tag(true)
-                    }.pickerStyle(.segmented)
-                }
-                SetupGuide(side: model.side, leftHanded: model.leftHanded)
-                Text(model.ball == nil ? tr("点一下画面里的球，识别会准很多。") : tr("球位已标好。确认全身和举杆最高点都在画面里。"))
-                    .font(.footnote).foregroundStyle(model.ball == nil ? amber : .secondary)
-                Button(tr("开始录制")) { model.start() }.buttonStyle(Primary())
-                    .disabled(model.phase == .starting)
+            if !recording, model.ball == nil {
+                Text(tr("点一下画面里的球，识别会准很多。")).font(.footnote.weight(.semibold)).foregroundStyle(amber).modifier(Pill())
             }
-        }.padding(16)
+        }
+    }
+
+    @ViewBuilder private var lower: some View {
+        if recording {
+            HStack(spacing: 10) {
+                ForEach(ShotKind.allCases, id: \.self) { kind in
+                    let count = model.marks.filter { $0.kind == kind }.count
+                    Button { model.capture.manual(kind) } label: {
+                        Text("\(kind.command)  \(count)").bold().monospacedDigit().foregroundStyle(kind.tint)
+                            .frame(maxWidth: .infinity, minHeight: 52).background(.thinMaterial, in: Capsule())
+                    }
+                }
+            }
+        } else if explaining {
+            setup
+        } else {
+            Button { explaining = true } label: {
+                Label("\(model.side.title) · \(model.leftHanded ? tr("左手") : tr("右手"))", systemImage: "slider.horizontal.3")
+            }
+            .buttonStyle(Chip()).frame(maxWidth: .infinity, alignment: .leading).accessibilityHint(tr("机位"))
+        }
+    }
+
+    private var setup: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Picker(tr("机位"), selection: $model.side) {
+                    ForEach(CameraSide.allCases, id: \.self) { Text($0.title) }
+                }.pickerStyle(.segmented)
+                Picker(tr("惯用手"), selection: $model.leftHanded) {
+                    Text(tr("右手")).tag(false)
+                    Text(tr("左手")).tag(true)
+                }.pickerStyle(.segmented)
+            }
+            SetupGuide(side: model.side, leftHanded: model.leftHanded)
+            HStack {
+                Text(tr("确认全身和举杆最高点都在画面里。")).font(.footnote).foregroundStyle(.secondary)
+                Spacer()
+                Button(tr("收起")) {
+                    knowsSetup = true
+                    explaining = false
+                }.buttonStyle(Chip())
+            }
+        }
+        .padding(14).background(ink.opacity(0.88), in: RoundedRectangle(cornerRadius: 22))
+    }
+}
+
+private struct Pill: ViewModifier {
+    func body(content: Content) -> some View {
+        content.padding(.horizontal, 14).frame(minHeight: 36).background(.thinMaterial, in: Capsule())
     }
 }
