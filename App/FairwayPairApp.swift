@@ -28,7 +28,9 @@ struct FairwayPairApp: App {
                     // The list loads its pictures behind the greeting.
                     if !model.rounds.isEmpty { RoundList(model: model).accessibilityHidden(greeting) }
                     if greeting || model.rounds.isEmpty {
-                        Welcome(model: model).contentShape(Rectangle()).onTapGesture { enter() }
+                        Welcome(model: model).contentShape(Rectangle()).onTapGesture { greeting = false }
+                            // Without this the list jumps in front as soon as the greeting starts to fade.
+                            .zIndex(1).transition(.opacity)
                     }
                 case .ready, .starting, .recording:
                     CameraScreen(model: model)
@@ -40,6 +42,7 @@ struct FairwayPairApp: App {
                     ProgressView(model.phase == .preparing ? tr("准备相机") : tr("正在保存练习"))
                 }
             }
+            .animation(.easeInOut(duration: 0.7), value: greeting)
             .id(language)
             .environment(\.locale, language.locale)
             .preferredColorScheme(.dark)
@@ -48,14 +51,10 @@ struct FairwayPairApp: App {
                 if scenePhase == .background { model.interrupt() }
             }
             .task {
-                try? await Task.sleep(for: .seconds(2.5))
-                enter()
+                try? await Task.sleep(for: .seconds(1.5))
+                greeting = false
             }
         }
-    }
-
-    private func enter() {
-        withAnimation(.easeInOut(duration: 0.4)) { greeting = false }
     }
 }
 
