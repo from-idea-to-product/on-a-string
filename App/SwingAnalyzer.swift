@@ -8,6 +8,8 @@ struct SwingAnalyzer {
     let sound: SoundTrack?
     let livePoses: [Pose]
     let liveBall: BallTrack?
+    /// Looking takes nearly all the time, so the tests remember it here.
+    var recall: (SwingFinder.Place, Point?, () throws -> SwingLook) throws -> SwingLook = { try $2() }
 
     func run(progress: @escaping (Double) -> Void) async throws -> [Swing] {
         let asset = AVURLAsset(url: movie)
@@ -22,7 +24,7 @@ struct SwingAnalyzer {
         let hits = sound?.hits(above: 7) ?? []
         let base = covered && ball != nil ? 0 : 0.5
         if base > 0 {
-            let spots = try ball == nil ? setup.ball.map { [$0] } ?? findBall(frames, duration: duration) : []
+            let spots = try ball == nil ? setup.ball.map { [$0] } ?? findBall(frames, duration: duration, poses: poses) : []
             let seen = try scan(frames, poses: !covered, balls: spots, duration: duration) { progress($0 * base) }
             if !covered { poses = seen.poses }
             ball = ball ?? SwingFinder.likeliest(seen.balls, hits: hits)
@@ -35,10 +37,13 @@ struct SwingAnalyzer {
         let first = distinct(looks.map { (look: $0.look, verdict: finder.judge($0.look, near: $0.time)) })
         let habits = SwingFinder.habits(of: first)
         let usualBall = SwingFinder.usualBall(of: looks.map(\.look))
-        let ballIsVisible = SwingFinder.ballIsVisible(in: first.map(\.verdict))
+        let furniture = SwingFinder.furniture(in: first)
+        let exitsShow = SwingFinder.exitsShow(in: first.map(\.verdict))
+        let swingsShow = SwingFinder.swingsShow(in: looks.map(\.look))
         func judge(_ looks: [(time: Double, look: SwingLook)]) -> [(look: SwingLook, verdict: SwingFinder.Verdict)] {
             looks.map { ($0.look, finder.judge($0.look, near: $0.time, habits: habits, usualBall: usualBall,
-                                                  ballIsVisible: ballIsVisible)) }
+                                                  furniture: furniture, exitsShow: exitsShow,
+                                                  swingsShow: swingsShow)) }
         }
         var found = judge(looks)
 
@@ -51,7 +56,7 @@ struct SwingAnalyzer {
         return Self.attach(marks, to: swings, duration: duration)
     }
 
-    private func findBall(_ frames: FrameReader, duration: Double) throws -> [Point] {
+    private func findBall(_ frames: FrameReader, duration: Double, poses: [Pose]) throws -> [Point] {
         var finder = BallFinder()
         for share in stride(from: 0.01, to: 1, by: 0.02) {
             var added = false
@@ -60,7 +65,15 @@ struct SwingAnalyzer {
                 added = true
             }
         }
-        return finder.spots()
+        // A white shoe looks like a ball too, but a foot is often right there.
+        let aspect = frames.size.height / frames.size.width, close = Stance(poses).size * 0.5
+        return finder.spots().filter { spot in
+            let place = Point(x: spot.x, y: (1 - spot.y) * aspect)
+            let stood = poses.filter { pose in
+                [pose[.leftAnkle], pose[.rightAnkle]].contains { $0.map { ($0 - place).length < close } == true }
+            }
+            return stood.count * 5 < poses.count
+        }
     }
 
     private func scan(_ frames: FrameReader, poses wanted: Bool, balls: [Point], duration: Double,
@@ -90,7 +103,11 @@ struct SwingAnalyzer {
             var waiting = places.makeIterator()
             func start() {
                 guard let place = waiting.next() else { return }
-                group.addTask { (place.time, try look(frames, near: place, poses: poses, stance: stance, ball: ball, duration: duration)) }
+                group.addTask {
+                    (place.time, try recall(place, ball) {
+                        try look(frames, near: place, poses: poses, stance: stance, ball: ball, duration: duration)
+                    })
+                }
             }
             for _ in 0..<3 { start() }
             var looks: [(time: Double, look: SwingLook)] = []
@@ -109,10 +126,10 @@ struct SwingAnalyzer {
             let start = max(0, moment - 1.4), end = min(duration, moment + follow)
             let detector = PoseDetector(following: stance)
             var close: [Pose] = []
-            var pictures = BallPictures()
+            var pictures = BallPictures(torso: stance.size)
             var next = 0.0
-            try frames.read(from: start, to: place.ballLeft ? min(duration, moment + 1.15) : end) { image, time in
-                if place.ballLeft, let ball { pictures.add(image, of: ball, at: time) }
+            try frames.read(from: start, to: ball == nil ? end : min(duration, moment + 1.15)) { image, time in
+                if let ball { pictures.add(image, of: ball, at: time) }
                 guard time <= end, time >= next || abs(time - moment) < reach else { return }
                 next = time + step - 0.005
                 close.append(detector.detect(image, at: time))
@@ -122,8 +139,9 @@ struct SwingAnalyzer {
             let path = HandPath(all)
             let phases = path?.phases(near: moment)
             let fits = !place.ballLeft || abs((phases?.impact ?? moment) - moment) < 0.35
+            let balls = pictures.resting(near: moment)
             return SwingLook(path: path, phases: fits ? phases : nil, poses: all,
-                             ballGone: place.ballLeft ? pictures.onlyBallGone(at: moment) : 0)
+                             ballExit: pictures.exit(near: moment), ballsBefore: balls.before, ballsAfter: balls.after)
         }
         var moment = place.time
         if place.shape == nil, !place.ballLeft {
@@ -133,11 +151,14 @@ struct SwingAnalyzer {
         return try read(around: moment, until: 0.3, every: 1.0 / 30, closely: 0.12)
     }
 
+    /// Nobody hits two shots within this time, so the clearest one counts.
+    private static let apart = 2.5
+
     private func distinct(_ found: [(look: SwingLook, verdict: SwingFinder.Verdict)])
         -> [(look: SwingLook, verdict: SwingFinder.Verdict)] {
         var chosen: [(look: SwingLook, verdict: SwingFinder.Verdict)] = []
         for item in found.sorted(by: { $0.verdict.score > $1.verdict.score })
-        where !chosen.contains(where: { abs($0.verdict.impact - item.verdict.impact) < 1.2 }) {
+        where !chosen.contains(where: { abs($0.verdict.impact - item.verdict.impact) < Self.apart }) {
             chosen.append(item)
         }
         return chosen.sorted { $0.verdict.impact < $1.verdict.impact }

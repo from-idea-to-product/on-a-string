@@ -1,12 +1,23 @@
 import Foundation
 
 /// Everything read from the video around one possible swing.
-struct SwingLook {
+struct SwingLook: Codable {
     let path: HandPath?
     let phases: SwingPhases?
     let poses: [Pose]
-    /// How surely only the ball vanished, or 0 when it did not.
-    let ballGone: Double
+    let ballExit: BallExit?
+    /// What looks like a ball before and after the swing. Some of it may be a tee or a spare ball.
+    let ballsBefore: [Point]
+    let ballsAfter: [Point]
+
+    func balls(_ seen: [Point], except furniture: [Point]) -> [Point] {
+        seen.filter { ball in !furniture.contains { ($0 - ball).length <= 2.5 } }
+    }
+
+    /// The same ball lies there before and after, so nobody hit it.
+    func ballStays(except furniture: [Point]) -> Bool {
+        balls(ballsBefore, except: furniture).contains { ball in ballsAfter.contains { ($0 - ball).length <= 1.5 } }
+    }
 }
 
 /// Weighs sound, movement and the ball. The weights are starting values, to be tuned on real range video.
@@ -35,13 +46,11 @@ struct SwingFinder {
     let hits: [SoundHit]
     let poses: [Pose]
     let duration: Double
-    private let ball: BallTrack?
     private let departures: [BallTrack.Departure]
 
     init(hits: [SoundHit], poses: [Pose], ball: BallTrack?, duration: Double) {
         self.hits = hits
         self.poses = poses
-        self.ball = ball
         self.duration = duration
         departures = ball?.departures(heard: hits.map(\.time)) ?? []
     }
@@ -145,12 +154,13 @@ struct SwingFinder {
     // MARK: Is it a swing
 
     func judge(_ look: SwingLook, near moment: Double, habits: Habits? = nil, usualBall: Double? = nil,
-               ballIsVisible: Bool = false) -> Verdict {
+               furniture: [Point]? = nil, exitsShow: Bool = false, swingsShow: Bool = false) -> Verdict {
         let shape = look.phases.flatMap { phases in look.path.map { $0.shape(phases) } }
         let swung = look.phases.map { $0.impact + (habits?.lag ?? 0) } ?? moment
+        let exit = Self.exit(in: look, shape: shape, swung: swung)
         let gone = departures.filter { abs($0.time - swung) < 0.35 }.min { abs($0.time - swung) < abs($1.time - swung) }
-        let expected = gone?.time ?? swung
-        let spread = gone == nil ? habits?.spread ?? 0.12 : 0.06
+        let expected = exit?.time ?? gone?.time ?? swung
+        let spread = exit == nil && gone == nil ? habits?.spread ?? 0.12 : 0.06
         func match(_ hit: SoundHit) -> Double {
             let late = (hit.time - expected) / spread
             var fit = exp(-late * late / 2) * min(1, hit.prominence / 20)
@@ -165,7 +175,7 @@ struct SwingFinder {
         let sound = best.map(match) ?? 0
         let heard = sound > 0.25 ? best : nil
         let impact = heard?.time ?? expected
-        let left = gone != nil && look.ballGone >= Self.convincing ? true : ball?.stays(at: impact) == true ? false : nil
+        let left = exit != nil ? true : look.ballStays(except: furniture ?? []) ? false : nil
 
         let still = shape == nil && look.path?.covers(moment - 0.7, moment + 0.7) == true
 
@@ -178,17 +188,33 @@ struct SwingFinder {
         }
         if left == true {
             score += 3.2
-            // Heard, or looking just like the other balls of the day: that settles it, even with the golfer out of sight.
-            if heard != nil || usualBall.map({ look.ballGone >= $0 * 0.8 }) == true { score = max(score, 2) }
+            // Heard, or vanishing just like the other balls of the day: that settles it, unless a golfer whose
+            // swings are easy to see did not swing. Then the ball may only have been moved or covered.
+            if swingsShow, (shape ?? 0) <= 0.35 {
+                score = min(score, 0.5)
+            } else if heard != nil || usualBall.map({ (exit?.clarity ?? 0) >= $0 * 0.8 }) == true {
+                score = max(score, 2)
+            }
         }
         // Someone else's shot can land exactly on a practice swing. With the ball still there, let the golfer decide.
-        if left == false, ballIsVisible { score = min(score - 2.5, 0.5) }
+        let wasThere = !look.balls(look.ballsBefore, except: furniture ?? []).isEmpty
+        if left == false && furniture != nil || left == nil && exitsShow && !wasThere { score = min(score - 2.5, 0.5) }
         let clues = [
             shape.map { $0 > 0.7 ? "完整挥杆" : $0 > 0.35 ? "动作较小" : "动作不明显" } ?? (still ? "没有挥杆动作" : "看不清动作"),
             heard == nil ? "没有对应的击球声" : "有击球声",
             left.map { $0 ? "球已离开" : "球还在原位" }
         ].compactMap { $0 }
         return Verdict(score: 1 / (1 + exp(-score)), impact: impact, hit: heard, ballLeft: left, clues: clues)
+    }
+
+    /// The ball that left, if that fits the swing.
+    private static func exit(in look: SwingLook, shape: Double?, swung: Double) -> BallExit? {
+        guard let exit = look.ballExit else { return nil }
+        let late = abs(exit.time - swung)
+        guard let shape, let impact = look.phases?.impact else { return late < 0.5 && exit.clarity >= convincing ? exit : nil }
+        // A small or half hidden ball will do when it goes at the very moment the hands come through.
+        let together = shape > 0.35 && abs(exit.time - impact) < 0.08
+        return late < 0.35 && exit.clarity >= (together ? convincing * 0.4 : convincing) ? exit : nil
     }
 
     private func likeness(_ a: [Point?], _ b: [Point?]) -> Double {
@@ -215,14 +241,33 @@ struct SwingFinder {
             })
     }
 
-    /// Until a ball was seen leaving, one that "stays" may just be a white shoe or a mark on the mat.
-    static func ballIsVisible(in verdicts: [Verdict]) -> Bool {
-        verdicts.contains { $0.ballLeft == true && $0.hit != nil }
+    /// What still looks like a ball right after one was hit: a tee, a spare ball, a mark on the mat.
+    /// Nil while too little is known about this practice.
+    static func furniture(in found: [(look: SwingLook, verdict: Verdict)]) -> [Point]? {
+        let kept = found.filter { $0.verdict.state == .kept }, left = kept.filter { $0.verdict.ballLeft == true }
+        if !left.isEmpty { return left.flatMap(\.look.ballsAfter) }
+        guard kept.count >= 3 else { return nil }
+        // No ball was seen leaving. Then it is what remains after most of the shots.
+        return kept.flatMap(\.look.ballsAfter).filter { spot in
+            kept.filter { $0.look.ballsAfter.contains { ($0 - spot).length <= 2.5 } }.count * 2 > kept.count
+        }
+    }
+
+    /// Whether the ball is so easy to see here that a hit without it leaving must be someone else's.
+    static func exitsShow(in verdicts: [Verdict]) -> Bool {
+        let sure = verdicts.filter { $0.state == .kept && $0.ballLeft != false }
+        let seen = sure.filter { $0.ballLeft == true }.count
+        return seen >= 4 && seen * 5 >= sure.count * 3
+    }
+
+    /// Whether full swings can be made out in this practice at all, whatever was heard.
+    static func swingsShow(in looks: [SwingLook]) -> Bool {
+        looks.filter { look in look.phases.flatMap { phases in look.path.map { $0.shape(phases) > 0.7 } } == true }.count >= 4
     }
 
     /// How clearly a ball usually vanishes in this practice, known from the second one on.
     static func usualBall(of looks: [SwingLook]) -> Double? {
-        let clear = looks.map(\.ballGone).filter { $0 >= convincing }
+        let clear = looks.compactMap(\.ballExit?.clarity).filter { $0 >= convincing }
         return clear.count >= 2 ? clear.median : nil
     }
 
@@ -231,8 +276,26 @@ struct SwingFinder {
     /// Generous on purpose: a second of stillness on each side beats a clipped takeaway.
     func bounds(_ look: SwingLook, impact: Double) -> (start: Double, end: Double) {
         guard let phases = look.phases else { return (max(0, impact - 5), min(duration, impact + 4)) }
-        let start = min(phases.address - 1, impact - 1.8), end = max(phases.finish + 1, impact + 1.8)
-        return (max(0, start, impact - 6), min(duration, end, impact + 5))
+        let start = min(phases.address - 1, impact - 1.8)
+        let end = max(min(phases.finish + 1, impact + 5), impact + 1.8, watched(after: impact))
+        return (max(0, start, impact - 6), min(duration, end))
+    }
+
+    /// After a good shot the golfer keeps facing the ball in the air. After a poor one they soon turn away.
+    private func watched(after impact: Double) -> Double {
+        let turns = poses(from: impact + 0.5, to: impact + 7).compactMap { pose in pose.turn.map { (time: pose.time, turn: $0) } }
+        let finish = turns.filter { $0.time < impact + 1.2 }.map(\.turn)
+        guard let wide = finish.map(abs).median, let side = finish.median else { return impact }
+        // Seen squarely, left and right hip are easily mixed up. Then only their distance counts.
+        let squarely = wide > 0.28, facing = squarely ? wide : side
+        var last = impact
+        for i in turns.indices {
+            let near = turns[max(0, i - 2)...min(turns.count - 1, i + 2)].map { squarely ? abs($0.turn) : $0.turn }
+            // Someone may walk by meanwhile. Back in the same pose, the golfer never stopped watching.
+            guard turns[i].time - last < 3.5, abs(near.median! - facing) < 0.18 else { break }
+            last = turns[i].time
+        }
+        return last == impact ? impact : last + 0.8
     }
 
     /// Stretches much longer than this golfer's usual rhythm, where a shot may have been missed.

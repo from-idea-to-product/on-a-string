@@ -1,7 +1,7 @@
 import Foundation
 
 /// The hands over time, relative to the hips and measured in torso lengths, y up.
-struct HandPath {
+struct HandPath: Codable {
     let times: [Double]
     let points: [Point]
     let torso: Double

@@ -50,7 +50,7 @@ struct Point: Codable {
 }
 
 /// Both axes are in frame widths, y points up, so distances and angles are true to the picture.
-struct Pose {
+struct Pose: Codable {
     let time: Double
     private(set) var points: [Point?]
 
@@ -68,6 +68,11 @@ struct Pose {
     var torso: Double? {
         guard let hips, let shoulders else { return nil }
         return (shoulders - hips).length
+    }
+    /// How far apart the hips look, in torso lengths. It changes as the golfer turns.
+    var turn: Double? {
+        guard let left = self[.leftHip], let right = self[.rightHip], let torso, torso > 0.02 else { return nil }
+        return (right.x - left.x) / torso
     }
 }
 
