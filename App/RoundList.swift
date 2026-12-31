@@ -103,7 +103,8 @@ private struct RoundDigest {
     /// Nil until the practice has been analysed.
     var kinds: [ShotKind?]?
     var unanswered = 0
-    var cover = 1.0
+    /// The key moments of the shot on the cover, or only when it was hit if nobody could be seen.
+    var moments = [1.0]
     var part = Focus().body
 }
 
@@ -112,12 +113,12 @@ private extension Round {
         guard let swings = try? loadSwings() else { return RoundDigest() }
         let kept = swings.filter { $0.state == .kept }, clear = kept.filter { $0.motion != nil }
         let best = clear.last { $0.kind == .good } ?? clear.last ?? kept.last
-        return RoundDigest(kinds: kept.map(\.kind), unanswered: kept.filter { !$0.isAnswered }.count, cover: best.map { $0.motion?.phases.finish ?? $0.moment } ?? 1,
-                           part: Focus(swings).body)
+        return RoundDigest(kinds: kept.map(\.kind), unanswered: kept.filter { !$0.isAnswered }.count,
+                           moments: best.map { $0.motion?.keyPoses.map(\.time) ?? [$0.moment] } ?? [1], part: Focus(swings).body)
     }
 }
 
-/// The practice to go on with: a big picture, how it went, and the shots still to rate.
+/// The practice to go on with: one shot from address to finish, how it went, and the shots still to rate.
 private struct LatestCard: View {
     let round: Round
     let digest: RoundDigest?
@@ -129,7 +130,7 @@ private struct LatestCard: View {
         VStack(spacing: 0) {
             Button(action: open) {
                 VStack(spacing: 0) {
-                    Cover(round: round, digest: digest).frame(height: 220)
+                    Cover(round: round, digest: digest, whole: true).frame(height: 220)
                     words.padding(18)
                 }.contentShape(Rectangle())
             }
@@ -182,8 +183,18 @@ private struct RoundRow: View {
 private struct Cover: View {
     let round: Round
     let digest: RoundDigest?
+    /// Every key moment side by side, not only the finish.
+    var whole = false
     var body: some View {
-        if let digest { Still(movie: round.movie, time: digest.cover, part: digest.part) } else { Color.quiet }
+        if let digest {
+            HStack(spacing: 2) {
+                ForEach(whole ? digest.moments : digest.moments.suffix(1), id: \.self) {
+                    Still(movie: round.movie, time: $0, part: digest.part)
+                }
+            }
+        } else {
+            Color.quiet
+        }
     }
 }
 

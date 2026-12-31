@@ -51,7 +51,7 @@ struct FairwayPairApp: App {
                 if scenePhase == .background { model.interrupt() }
             }
             .task {
-                try? await Task.sleep(for: .seconds(1.5))
+                try? await Task.sleep(for: .seconds(1))
                 greeting = false
             }
         }
