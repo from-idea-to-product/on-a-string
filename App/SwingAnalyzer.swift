@@ -105,17 +105,27 @@ struct SwingAnalyzer {
 
     /// Watching the ball only takes a few frames. Detecting the body is by far the slowest part, so that is done
     /// only where a ball left or a swing shows in the live track. The two use different chips and run side by side.
-    private func look(_ frames: FrameReader, at places: [SwingFinder.Place], trusted known: Bool = false, poses: [Pose],
+    /// Where the ball is hard to see, everything has to be looked at closely.
+    private func look(_ frames: FrameReader, at places: [SwingFinder.Place], trusted known: Bool? = nil, poses: [Pose],
                       ball: Point?, duration: Double, progress: @escaping (Double) -> Void) async throws
         -> (looks: [(time: Double, look: SwingLook)], trusted: Bool) {
         let stance = Stance(poses), live = places.map { Coarse(near: $0.time, poses) }
-        @Sendable func body(_ i: Int, _ seen: BallLook, often: Bool) throws -> SwingLook {
-            try recall("body", places[i].time, Point(x: seen.exit?.time ?? 0, y: often ? 1 : 0)) {
-                try look(frames, near: places[i], ball: seen, at: ball, live: live[i], often: often, poses: poses, stance: stance, duration: duration)
+        func everything() async throws -> [(time: Double, look: SwingLook)] {
+            let looks = try await each(AsyncStream(places.indices), atOnce: 3) { i in
+                (i, try recall("all", places[i].time, ball) {
+                    try look(frames, near: places[i], poses: poses, stance: stance, ball: ball, duration: duration)
+                })
+            } done: { count, _, _ in progress(Double(count) / Double(places.count)) }
+            return looks.sorted { $0.0 < $1.0 }.map { (places[$0.0].time, $0.1) }
+        }
+        if known == false || ball == nil { return (try await everything(), false) }
+        @Sendable func body(_ i: Int, _ seen: BallLook) throws -> SwingLook {
+            try recall("body", places[i].time, Point(x: seen.exit?.time ?? 0, y: 0)) {
+                try quickLook(frames, near: places[i], ball: seen, at: ball, live: live[i], poses: poses, stance: stance, duration: duration)
             }
         }
         let (clear, found) = AsyncStream.makeStream(of: (place: Int, ball: BallLook).self)
-        async let early = each(clear, atOnce: 5) { ($0.place, try body($0.place, $0.ball, often: false)) }
+        async let early = each(clear, atOnce: 5) { ($0.place, try body($0.place, $0.ball)) }
 
         var seen = places.map { _ in BallLook() }, exits: [(time: Double, place: Int)] = []
         func watchBall(_ some: [Int], done share: Double) async throws {
@@ -139,26 +149,24 @@ struct SwingAnalyzer {
         try await watchBall(places.indices.filter { !idle.contains($0) }, done: 0.7)
         found.finish()
 
-        let trusted = known || ballTells(zip(live, seen).map { ($0, $1) })
-        if !trusted { try await watchBall(idle, done: 0.7) }
-        var looks = trusted ? Dictionary(uniqueKeysWithValues: try await early) : [:]
+        guard known == true || ballTells(zip(live, seen).map { ($0, $1) }) else { return (try await everything(), false) }
+        var looks = Dictionary(uniqueKeysWithValues: try await early)
         let rest = places.indices.filter { i in
             let left = (seen[i].exit?.clarity ?? 0) >= SwingFinder.convincing * 0.4
-            return looks[i] == nil && !isTwin(i) && (left || !trusted || live[i].shape > 0.35 && seen[i].wasThere() && !seen[i].stays())
+            return looks[i] == nil && twin(i) == nil && (left || live[i].shape > 0.35 && seen[i].wasThere() && !seen[i].stays())
         }
         /// Several signals of one shot need only one look.
         func twin(_ i: Int) -> Int? {
             seen[i].exit.flatMap { exit in exits.first { abs($0.time - exit.time) < 0.07 } }.map(\.place).flatMap { $0 == i ? nil : $0 }
         }
-        func isTwin(_ i: Int) -> Bool { trusted && twin(i) != nil }
-        try await each(AsyncStream(rest), atOnce: 5) { try body($0, seen[$0], often: !trusted) } done: { count, place, look in
+        try await each(AsyncStream(rest), atOnce: 5) { try body($0, seen[$0]) } done: { count, place, look in
             looks[place] = look
             progress(0.7 + 0.3 * Double(count) / Double(rest.count))
         }
         return (places.indices.map { i in
-            let look = looks[i] ?? (isTwin(i) ? twin(i).flatMap { looks[$0] } : nil)
+            let look = looks[i] ?? twin(i).flatMap { looks[$0] }
             return (places[i].time, look ?? SwingLook(path: live[i].path, phases: live[i].phases, poses: live[i].poses, ball: seen[i]))
-        }, trusted)
+        }, true)
     }
 
     /// Places so close together that they need the same frames.
@@ -262,19 +270,17 @@ struct SwingAnalyzer {
         /// More where the hands move fast. Twice as many change the numbers less than starting one frame later does.
         static let swing = [Grid(from: -1.4, to: -0.5, step: 0.1, near: 0.05), Grid(from: -0.47, to: 0.11, step: 1.0 / 30, near: 0.02),
                             Grid(from: 0.13, to: 0.34, step: 1.0 / 15, near: 0.03)]
-        /// Where the ball is no help, the body has to tell everything.
-        static let often = [Grid(from: -1.4, to: 0.3, step: 1.0 / 30), Grid(from: -0.12, to: 0.12, step: 1.0 / 60)]
         /// Enough to find out when it was.
         static let glimpse = [Grid(from: -1.4, to: 0.9, step: 1.0 / 15, near: 0.03)]
     }
 
-    private func look(_ frames: FrameReader, near place: SwingFinder.Place, ball: BallLook, at spot: Point?, live: Coarse, often: Bool,
-                      poses: [Pose], stance: Stance, duration: Double) throws -> SwingLook {
+    private func quickLook(_ frames: FrameReader, near place: SwingFinder.Place, ball: BallLook, at spot: Point?, live: Coarse,
+                           poses: [Pose], stance: Stance, duration: Double) throws -> SwingLook {
         let seen = poses.filter { $0.hands != nil }.map(\.time)
         func read(around moment: Double, _ grids: [Grid]) throws -> SwingLook {
             let wanted = grids.flatMap { grid in
                 stride(from: moment + grid.from, through: moment + grid.to, by: grid.step).filter { time in
-                    often || !seen.contains { abs($0 - time) < grid.near }
+                    !seen.contains { abs($0 - time) < grid.near }
                 }.map { (time: $0, step: grid.step) }
             }
             // So far the ball was only seen 15 times a second. Here every frame counts.
@@ -296,9 +302,7 @@ struct SwingAnalyzer {
             }
             var ball = ball
             ball.exit = ball.exit.map(pictures.sharpened)
-            // At full density the live track would only add its noise.
-            let window = often ? moment + grids[0].from...moment + grids[0].to : moment...moment
-            let around = poses.filter { $0.time > moment - 6 && $0.time < moment + 5 && !window.contains($0.time) }
+            let around = poses.filter { $0.time > moment - 6 && $0.time < moment + 5 }
             let all = (around + close).sorted { $0.time < $1.time }
             let path = HandPath(all), phases = path?.phases(near: moment)
             let fits = !place.ballLeft || abs((phases?.impact ?? moment) - moment) < 0.35
@@ -310,7 +314,39 @@ struct SwingAnalyzer {
             if place.ballLeft { return place.time }
             return try live.phases?.impact ?? read(around: place.time, Grid.glimpse).phases?.impact ?? place.time
         }
-        return try read(around: moment(), often ? Grid.often : Grid.swing)
+        return try read(around: moment(), Grid.swing)
+    }
+
+    /// Every frame of the ball, the body 30 times a second.
+    private func look(_ frames: FrameReader, near place: SwingFinder.Place, poses: [Pose], stance: Stance,
+                      ball: Point?, duration: Double) throws -> SwingLook {
+        func read(around moment: Double, until follow: Double, every step: Double, closely reach: Double) throws -> SwingLook {
+            let start = max(0, moment - 1.4), end = min(duration, moment + follow)
+            let detector = PoseDetector(following: stance)
+            var close: [Pose] = []
+            var pictures = BallPictures(torso: stance.size)
+            var next = 0.0
+            try frames.read(from: start, to: ball == nil ? end : min(duration, moment + 1.15)) { image, time in
+                if let ball { pictures.add(image, of: ball, at: time) }
+                guard time <= end, time >= next || abs(time - moment) < reach else { return }
+                next = time + step - 0.005
+                close.append(detector.detect(image, at: time))
+            }
+            let around = poses.filter { ($0.time > moment - 6 && $0.time < start) || ($0.time > end && $0.time < moment + 5) }
+            let all = (around + close).sorted { $0.time < $1.time }
+            let path = HandPath(all)
+            let phases = path?.phases(near: moment)
+            let fits = !place.ballLeft || abs((phases?.impact ?? moment) - moment) < 0.35
+            let balls = pictures.resting(near: moment)
+            return SwingLook(path: path, phases: fits ? phases : nil, poses: all,
+                             ball: BallLook(exit: pictures.exit(near: moment), before: balls.before, after: balls.after))
+        }
+        var moment = place.time
+        if place.shape == nil, !place.ballLeft {
+            let glimpse = try read(around: moment, until: 0.9, every: 1.0 / 15, closely: 0)
+            if let phases = glimpse.phases { moment = phases.impact }
+        }
+        return try read(around: moment, until: 0.3, every: 1.0 / 30, closely: 0.12)
     }
 
     /// Nobody hits two shots within this time, so the clearest one counts.

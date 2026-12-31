@@ -198,10 +198,8 @@ struct SwingFinder {
     /// The ball that left, if that fits the swing.
     private static func exit(in look: SwingLook, shape: Double?, swung: Double) -> BallExit? {
         guard let exit = look.ball.exit else { return nil }
-        // Something this clear must have looked like a ball before. If not, it was a shoe or a club passing by.
-        if exit.clarity > convincing * 1.5, look.ball.before.isEmpty { return nil }
         let late = abs(exit.time - swung)
-        guard let shape, let impact = look.phases?.impact else { return late < 0.5 && exit.clarity >= convincing * 1.25 ? exit : nil }
+        guard let shape, let impact = look.phases?.impact else { return late < 0.5 && exit.clarity >= convincing ? exit : nil }
         // A small or half hidden ball will do when it goes at the very moment the hands come through.
         let together = shape > 0.35 && abs(exit.time - impact) < 0.08
         return late < 0.35 && exit.clarity >= (together ? convincing * 0.4 : convincing) ? exit : nil
