@@ -213,10 +213,12 @@ private struct BallPicker: View {
     }
 }
 
-/// Explains the two choices with the golfer seen from above.
-private struct SetupGuide: View {
+/// Where the phone stands, seen from above. The picture that explains a place is also the button that chooses it.
+private struct PlaceButton: View {
     let side: CameraSide
     let leftHanded: Bool
+    let chosen: Bool
+    let choose: () -> Void
 
     private var place: String {
         switch side {
@@ -226,19 +228,23 @@ private struct SetupGuide: View {
     }
 
     var body: some View {
-        HStack(spacing: 14) {
-            SetupDiagram(side: side, leftHanded: leftHanded)
-                .frame(width: 140, height: 84)
-                .background(.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 12))
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 6) {
-                Text(place)
-                Text(leftHanded ? tr("左手球员：站好后右肩朝目标。") : tr("右手球员：站好后左肩朝目标。"))
+        Button(action: choose) {
+            VStack(spacing: 6) {
+                SetupDiagram(side: side, leftHanded: leftHanded).frame(height: 76)
+                HStack(spacing: 6) {
+                    if chosen { Image(systemName: "checkmark").font(.footnote.weight(.heavy)) }
+                    Text(side.title).font(.subheadline.weight(.semibold))
+                }.foregroundStyle(chosen ? lime : .white)
             }
-            .font(.footnote).foregroundStyle(.secondary)
-            .fixedSize(horizontal: false, vertical: true)
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.vertical, 8).padding(.horizontal, 6).frame(maxWidth: .infinity)
+            .background(.white.opacity(chosen ? 0.12 : 0.05), in: RoundedRectangle(cornerRadius: 16))
+            .overlay { RoundedRectangle(cornerRadius: 16).strokeBorder(chosen ? lime : .clear, lineWidth: 2) }
+            .contentShape(Rectangle())
         }
+        .buttonStyle(.plain)
+        .accessibilityElement().accessibilityLabel(side.title).accessibilityHint(place)
+        .accessibilityAddTraits(chosen ? [.isButton, .isSelected] : .isButton)
+        .accessibilityAction(.default, choose)
     }
 }
 
@@ -378,20 +384,26 @@ private struct CameraScreen: View {
     }
 
     private var setup: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                Picker(tr("机位"), selection: $model.side) {
-                    ForEach(CameraSide.allCases, id: \.self) { Text($0.title) }
-                }.pickerStyle(.segmented)
+        VStack(spacing: 10) {
+            HStack(spacing: 10) {
+                ForEach(CameraSide.allCases, id: \.self) { side in
+                    PlaceButton(side: side, leftHanded: model.leftHanded, chosen: side == model.side) {
+                        model.side = side
+                        if model.ball != nil { understood() }
+                    }
+                }
+            }
+            HStack(spacing: 12) {
                 Picker(tr("惯用手"), selection: $model.leftHanded) {
                     Text(tr("右手")).tag(false)
                     Text(tr("左手")).tag(true)
-                }.pickerStyle(.segmented)
+                }.pickerStyle(.segmented).frame(width: 130)
+                Text(model.leftHanded ? tr("站好后右肩朝目标") : tr("站好后左肩朝目标"))
+                    .font(.footnote).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading)
             }
-            SetupGuide(side: model.side, leftHanded: model.leftHanded)
-            if model.ball == nil { hint.frame(maxWidth: .infinity) }
+            if model.ball == nil { hint }
         }
-        .padding(14).background(ink.opacity(0.9), in: RoundedRectangle(cornerRadius: 22))
+        .padding(12).background(ink.opacity(0.9), in: RoundedRectangle(cornerRadius: 24))
     }
 }
 

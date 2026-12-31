@@ -826,17 +826,6 @@
         }
       }
     },
-    "右手球员：站好后左肩朝目标。" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Right-handed: your left shoulder points at the target."
-          }
-        }
-      }
-    },
     "和平时一样" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1053,17 +1042,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Left"
-          }
-        }
-      }
-    },
-    "左手球员：站好后右肩朝目标。" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Left-handed: your right shoulder points at the target."
           }
         }
       }
@@ -2010,6 +1988,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Later"
+          }
+        }
+      }
+    },
+    "站好后右肩朝目标" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Right shoulder points at the target"
+          }
+        }
+      }
+    },
+    "站好后左肩朝目标" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Left shoulder points at the target"
           }
         }
       }
