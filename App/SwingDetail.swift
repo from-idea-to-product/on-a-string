@@ -238,7 +238,7 @@ struct SwingDetail: View {
     private func flaws(_ swing: Swing) -> some View {
         VStack(spacing: 10) {
             HStack(alignment: .firstTextBaseline) {
-                Text(swing.kind == .good ? tr("好球，还差一点什么？") : swing.kind == .miss ? tr("坏球，差在哪？") : tr("这一杆，差一点什么？"))
+                Text(swing.kind == .good ? tr("好球，还差一点什么？") : swing.kind == .miss ? tr("坏球，差在哪？") : tr("这一杆，感觉怎么样？"))
                     .font(.headline)
                 Spacer()
                 Text(tr("不点也行")).font(.footnote).foregroundStyle(.secondary)

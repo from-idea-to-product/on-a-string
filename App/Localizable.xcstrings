@@ -436,7 +436,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Optional"
+            "value" : "Only if you feel like it"
           }
         }
       }
@@ -1054,7 +1054,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Miss. What was off?"
+            "value" : "It happens. What was off?"
           }
         }
       }
@@ -1164,7 +1164,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Good. Anything off?"
+            "value" : "Nice one. Anything off?"
           }
         }
       }
@@ -2698,13 +2698,13 @@
         }
       }
     },
-    "这一杆，差一点什么？" : {
+    "这一杆，感觉怎么样？" : {
       "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Anything off?"
+            "value" : "How did that one feel?"
           }
         }
       }
