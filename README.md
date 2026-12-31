@@ -6,21 +6,24 @@ English | [简体中文](README.zh-CN.md)
 
 An iPhone app for practicing golf on your own. Prop up the phone and hit. It finds each swing, cuts it from takeaway to finish, and lets you compare your misses with your own good shots.
 
-| All practices | One practice | Motion | Compare |
+| All practices | One practice | One shot | Compare |
 |:---:|:---:|:---:|:---:|
-| <img src="docs/screenshots/en-list.png" width="200" alt="All practices"> | <img src="docs/screenshots/en-practice.png" width="200" alt="One practice"> | <img src="docs/screenshots/en-motion.png" width="200" alt="Motion"> | <img src="docs/screenshots/en-compare.png" width="200" alt="Compare"> |
+| <img src="docs/screenshots/en-list.png" width="200" alt="All practices"> | <img src="docs/screenshots/en-practice.png" width="200" alt="One practice"> | <img src="docs/screenshots/en-shot.png" width="200" alt="One shot"> | <img src="docs/screenshots/en-compare.png" width="200" alt="Compare"> |
 
-Screenshots are from the iOS simulator with an animated demo golfer.
+Screenshots are from the iOS simulator with an animated demo golfer and sample numbers.
 
 ## Features
 
 - **Automatic cutting:** every shot becomes its own clip. If the app is unsure, it asks **Your shot?**
 - **Call it out loud:** say “keep good” or “keep miss” right after you hit, and the shot is marked.
-- **Side-by-side compare:** a good shot and a miss, lined up at impact, with the clearest difference written out.
+- **Fast rating:** good or miss with one tap, and the next unrated shot comes up by itself. Swipe or use the big arrows to move around.
+- **You, up close:** every picture is cropped to the golfer, so small differences are easy to see.
+- **What sets your misses apart:** each practice opens with the clearest difference between your good shots and your misses.
+- **Side-by-side compare:** a good shot and a miss, lined up at impact, with the numbers next to each other.
 - **Motion:** a skeleton at address, top, impact, and finish, plus tempo, head movement, and body angles.
-- **Easy review:** slow motion, drag to go frame by frame, and drag the ends of a clip to trim it.
+- **Easy review:** slow motion, single frames, and clips you trim by dragging their ends.
 - **Nothing lost:** the full video is always kept, so you can add a missed shot later.
-- **Export:** one shot, a comparison, all shots in one video, or the full practice.
+- **Export:** one shot, a comparison, all shots in one video, or the full practice, with or without the sound of the range. Good shots carry only a small watermark.
 
 Works face-on or from behind, right- or left-handed, in English or Chinese.
 
@@ -47,7 +50,7 @@ With a free Apple account, the app stops opening after 7 days. Press ⌘R again 
 
 ## Status
 
-v0.3 is a personal trial version. On eight real practices, all of one right-handed golfer filmed from behind at night, it kept all 102 shots by itself and no practice swing, and asked about 9 clips that were no shots. Without any sound it kept 101. Every answer was checked against the video, but the app was tuned on these same recordings, so expect less elsewhere: in simulated practices it had never seen, it did worse (see [Tests](Tests/README.md)).
+v0.4 is a personal trial version. On eight real practices, all of one right-handed golfer filmed from behind at night, it kept all 102 shots by itself and no practice swing, and asked about 9 clips that were no shots. Without any sound it kept 101. Every answer was checked against the video, but the app was tuned on these same recordings, so expect less elsewhere: in simulated practices it had never seen, it did worse (see [Tests](Tests/README.md)).
 
 Motion data is an estimate from one camera, so compare it only with your own swings from the same angle. The app does not track ball flight.
 
