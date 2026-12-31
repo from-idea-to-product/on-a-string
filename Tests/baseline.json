@@ -33,9 +33,9 @@
     "wronglyKept" : 0
   },
   "chance noisy" : {
-    "asked" : 5,
+    "asked" : 4,
     "goodEnds" : 66,
-    "kept" : 82,
+    "kept" : 83,
     "knownEnds" : 80,
     "missed" : 4,
     "offBeat" : 3,
@@ -44,9 +44,9 @@
     "wronglyKept" : 2
   },
   "chance normal" : {
-    "asked" : 7,
+    "asked" : 6,
     "goodEnds" : 66,
-    "kept" : 80,
+    "kept" : 81,
     "knownEnds" : 80,
     "missed" : 4,
     "offBeat" : 4,
@@ -57,9 +57,9 @@
   "chance silent" : {
     "asked" : 12,
     "goodEnds" : 66,
-    "kept" : 72,
+    "kept" : 73,
     "knownEnds" : 80,
-    "missed" : 7,
+    "missed" : 6,
     "offBeat" : 4,
     "shots" : 91,
     "wronglyAsked" : 4,
@@ -101,34 +101,34 @@
   "real noisy" : {
     "asked" : 0,
     "goodEnds" : 13,
-    "kept" : 101,
+    "kept" : 102,
     "knownEnds" : 13,
     "missed" : 0,
     "offBeat" : 0,
-    "shots" : 101,
-    "wronglyAsked" : 22,
+    "shots" : 102,
+    "wronglyAsked" : 15,
     "wronglyKept" : 0
   },
   "real normal" : {
     "asked" : 0,
     "goodEnds" : 13,
-    "kept" : 101,
+    "kept" : 102,
     "knownEnds" : 13,
     "missed" : 0,
     "offBeat" : 0,
-    "shots" : 101,
-    "wronglyAsked" : 13,
+    "shots" : 102,
+    "wronglyAsked" : 9,
     "wronglyKept" : 0
   },
   "real silent" : {
-    "asked" : 3,
+    "asked" : 0,
     "goodEnds" : 13,
-    "kept" : 97,
+    "kept" : 101,
     "knownEnds" : 13,
     "missed" : 1,
     "offBeat" : 0,
-    "shots" : 101,
-    "wronglyAsked" : 2,
+    "shots" : 102,
+    "wronglyAsked" : 1,
     "wronglyKept" : 0
   },
   "unseen-blender noisy" : {

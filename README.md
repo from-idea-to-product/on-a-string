@@ -47,7 +47,7 @@ With a free Apple account, the app stops opening after 7 days. Press ⌘R again 
 
 ## Status
 
-v0.3 is a personal trial version. On eight real practices, all of one right-handed golfer filmed from behind at night, it kept all 101 shots by itself and no practice swing, and asked about 13 clips that were no shots. Without any sound it kept 97. Every answer was checked against the video, but the app was tuned on these same recordings, so expect less elsewhere: in simulated practices it had never seen, it did worse (see [Tests](Tests/README.md)).
+v0.3 is a personal trial version. On eight real practices, all of one right-handed golfer filmed from behind at night, it kept all 102 shots by itself and no practice swing, and asked about 9 clips that were no shots. Without any sound it kept 101. Every answer was checked against the video, but the app was tuned on these same recordings, so expect less elsewhere: in simulated practices it had never seen, it did worse (see [Tests](Tests/README.md)).
 
 Motion data is an estimate from one camera, so compare it only with your own swings from the same angle. The app does not track ball flight.
 

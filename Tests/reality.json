@@ -1,22 +1,22 @@
 {
   "ball: brightness after, in the shadow" : {
     "high" : 115.45454788208008,
-    "low" : 86.25,
+    "low" : 86.1136360168457,
     "middle" : 101.90909194946289
   },
   "ball: brightness before" : {
     "high" : 174.0227279663086,
     "low" : 149.59091186523438,
-    "middle" : 165.59091186523438
+    "middle" : 165.7954559326172
   },
   "ball: flicker at impact" : {
     "high" : 16.441577911376953,
     "low" : 10.526165008544922,
-    "middle" : 12.607168197631836
+    "middle" : 12.678135871887207
   },
   "ball: only the ball gone" : {
     "high" : 9.45796460176991,
-    "low" : 5.66284693019344,
+    "low" : 5.581679094194022,
     "middle" : 7.890663504189256
   },
   "ball: size before" : {
