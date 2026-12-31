@@ -155,6 +155,28 @@
         }
       }
     },
+    "10 次 · 不用球" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "10 times · no ball"
+          }
+        }
+      }
+    },
+    "10 球" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "10 balls"
+          }
+        }
+      }
+    },
     "3 号木" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -287,6 +309,28 @@
         }
       }
     },
+    "上到顶点停一下，再下杆。" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Swing to the top, pause, then come down."
+          }
+        }
+      }
+    },
+    "上杆别赶" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Slow the backswing"
+          }
+        }
+      }
+    },
     "上杆占比更短" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -305,6 +349,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "longer backswing share"
+          }
+        }
+      }
+    },
+    "上杆急不急，到顶有没有停顿。" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Is the backswing rushed, and does it settle at the top?"
+          }
+        }
+      }
+    },
+    "上杆时，髋是在转还是往外移。" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Do the hips turn, or slide outwards?"
           }
         }
       }
@@ -463,6 +529,17 @@
         }
       }
     },
+    "从头到尾，快慢顺不顺。" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Does the pace flow from start to finish?"
+          }
+        }
+      }
+    },
     "从现在起，%@" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -540,6 +617,17 @@
         }
       }
     },
+    "先比准备，再比触球那一下。" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compare the setup first, then the moment of impact."
+          }
+        }
+      }
+    },
     "先确认 %lld 杆是不是你打的" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -547,6 +635,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Check possible shots first · %lld"
+          }
+        }
+      }
+    },
+    "先练谁都用得上的" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Good for every golfer"
           }
         }
       }
@@ -607,6 +706,17 @@
         }
       }
     },
+    "再标 %lld 杆，就知道你该练什么" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rate %lld more to see what to work on"
+          }
+        }
+      }
+    },
     "再练 %lld 天，就能看变化" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -659,6 +769,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Forward bend at address"
+          }
+        }
+      }
+    },
+    "准备时，背平不平。" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Is the back flat at address?"
           }
         }
       }
@@ -751,6 +872,28 @@
         }
       }
     },
+    "到顶停一下" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pause at the top"
+          }
+        }
+      }
+    },
+    "到顶时，前手臂弯了多少。" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "How far is the lead arm bent at the top?"
+          }
+        }
+      }
+    },
     "前倾更多" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -769,6 +912,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "less forward bend"
+          }
+        }
+      }
+    },
+    "前手臂伸展" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Long lead arm"
           }
         }
       }
@@ -938,6 +1092,61 @@
         }
       }
     },
+    "去标好坏" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rate your shots"
+          }
+        }
+      }
+    },
+    "参考" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reference"
+          }
+        }
+      }
+    },
+    "参考挥杆" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reference swing"
+          }
+        }
+      }
+    },
+    "双脚并拢" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Feet together"
+          }
+        }
+      }
+    },
+    "双脚并拢，只打半挥杆。" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Feet together, half swings only."
+          }
+        }
+      }
+    },
     "取消" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1004,6 +1213,17 @@
         }
       }
     },
+    "后脚外侧立一根杆，慢慢上杆，别碰到它。" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stand a stick outside your back foot and swing back slowly without touching it."
+          }
+        }
+      }
+    },
     "后面几杆一起改" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1022,6 +1242,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Same as usual"
+          }
+        }
+      }
+    },
+    "和职业球员或自己最好的一杆比" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Next to a pro, or your own best"
           }
         }
       }
@@ -1066,6 +1297,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "It happens. What was off?"
+          }
+        }
+      }
+    },
+    "头有没有离开原来的位置。" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Does the head leave its place?"
+          }
+        }
+      }
+    },
+    "头稳住" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep your head steady"
           }
         }
       }
@@ -1301,6 +1554,17 @@
         }
       }
     },
+    "巴蒂亚" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bhatia"
+          }
+        }
+      }
+    },
     "平时 %@，这杆%@" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1444,6 +1708,39 @@
         }
       }
     },
+    "慢慢上到顶点，前手臂保持舒展，不用绷直。" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Go slowly to the top with the lead arm long, not locked."
+          }
+        }
+      }
+    },
+    "慢慢上杆" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Slow to the top"
+          }
+        }
+      }
+    },
+    "我喜欢的" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "My best"
+          }
+        }
+      }
+    },
     "手机" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1506,6 +1803,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "straighter arm"
+          }
+        }
+      }
+    },
+    "打开相册" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Photos"
           }
         }
       }
@@ -1587,6 +1895,17 @@
         }
       }
     },
+    "换一段视频" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Another video"
+          }
+        }
+      }
+    },
     "换球杆" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1653,6 +1972,17 @@
         }
       }
     },
+    "教练拍的，或自己存的，机位和惯用手要和你一样。\n不超过 1 分钟，只留在这台手机里。" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "From your coach or your own collection, filmed from the same angle and with the same hand.\nUp to 1 minute. It stays on this phone."
+          }
+        }
+      }
+    },
     "整场位置" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1660,6 +1990,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Position in the practice"
+          }
+        }
+      }
+    },
+    "斯科特" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scott"
           }
         }
       }
@@ -1928,6 +2269,17 @@
         }
       }
     },
+    "正在找挥杆…" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Looking for the swing…"
+          }
+        }
+      }
+    },
     "正面" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1968,6 +2320,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ than usual"
+          }
+        }
+      }
+    },
+    "沃森" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Watson"
           }
         }
       }
@@ -2034,6 +2397,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No shots were found. Open the full video from the menu at the top right to add them yourself."
+          }
+        }
+      }
+    },
+    "没有在视频里找到挥杆。请选全身入镜、机位和你一样的一段。" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No swing was found. Pick a video that shows the whole body from your angle."
           }
         }
       }
@@ -2137,6 +2511,28 @@
         }
       }
     },
+    "球杆贴着背，从髋部弯下去，背保持平。" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hold a club along your back and bend from the hips, back flat."
+          }
+        }
+      }
+    },
+    "球杆贴背" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Club along the back"
+          }
+        }
+      }
+    },
     "球还在原位" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2192,6 +2588,17 @@
         }
       }
     },
+    "相册" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Photos"
+          }
+        }
+      }
+    },
     "相机中断，已结束本次练习。" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2225,6 +2632,17 @@
         }
       }
     },
+    "看一杆时点“喜欢”，它就会出现在这里。" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap “Love it” on a shot, and it will show up here."
+          }
+        }
+      }
+    },
     "看不清动作" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2243,6 +2661,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Show all"
+          }
+        }
+      }
+    },
+    "看图" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Drawing"
           }
         }
       }
@@ -2269,6 +2698,39 @@
         }
       }
     },
+    "看示范" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Watch it"
+          }
+        }
+      }
+    },
+    "看这里" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Look here"
+          }
+        }
+      }
+    },
+    "科达" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Korda"
+          }
+        }
+      }
+    },
     "移出列表" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2291,6 +2753,17 @@
         }
       }
     },
+    "稳住节奏" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Steady your rhythm"
+          }
+        }
+      }
+    },
     "站好后右肩朝目标" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2309,6 +2782,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Left shoulder to target"
+          }
+        }
+      }
+    },
+    "站姿每次一样" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Same setup every time"
           }
         }
       }
@@ -2434,6 +2918,28 @@
         }
       }
     },
+    "练什么" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What to work on"
+          }
+        }
+      }
+    },
+    "练完了，录几杆看看" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Done? Film a few shots"
+          }
+        }
+      }
+    },
     "终点" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2478,6 +2984,50 @@
         }
       }
     },
+    "职业球员" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pros"
+          }
+        }
+      }
+    },
+    "脚外侧立根杆" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stick outside the foot"
+          }
+        }
+      }
+    },
+    "臀部贴墙" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hips on the wall"
+          }
+        }
+      }
+    },
+    "臀部贴着墙，空手慢慢挥，全程别离开。" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hips against a wall, swing slowly without a club, and never lose touch."
+          }
+        }
+      }
+    },
     "补上这一杆" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2485,6 +3035,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Add this shot"
+          }
+        }
+      }
+    },
+    "视频太长，请先在相册里剪到 1 分钟以内。" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The video is too long. Please trim it to 1 minute in Photos first."
           }
         }
       }
@@ -2507,6 +3068,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Impact"
+          }
+        }
+      }
+    },
+    "触球别起身" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stay down at impact"
           }
         }
       }
@@ -2562,6 +3134,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "standing up more at impact"
+          }
+        }
+      }
+    },
+    "触球时，上身有没有抬起来。" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Does the upper body rise at impact?"
           }
         }
       }
@@ -2654,6 +3237,17 @@
         }
       }
     },
+    "谢夫勒" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scheffler"
+          }
+        }
+      }
+    },
     "起杆前手没有停稳或被挡住，上杆用时无法可靠测量。" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2672,6 +3266,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Start"
+          }
+        }
+      }
+    },
+    "转髋，别横移" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turn, don’t sway"
           }
         }
       }
@@ -2698,6 +3303,17 @@
         }
       }
     },
+    "这一杆" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This shot"
+          }
+        }
+      }
+    },
     "这一杆，感觉怎么样？" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2720,6 +3336,17 @@
         }
       }
     },
+    "这段视频打不开，请换一段。" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This video cannot be opened. Please pick another."
+          }
+        }
+      }
+    },
     "进步" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2727,6 +3354,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Progress"
+          }
+        }
+      }
+    },
+    "连上网才能看这段视频。" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connect to the internet to watch this video."
+          }
+        }
+      }
+    },
+    "选一段挥杆视频" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pick a swing video"
           }
         }
       }
@@ -2775,6 +3424,17 @@
         }
       }
     },
+    "静音" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "muted"
+          }
+        }
+      }
+    },
     "顶点" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2797,6 +3457,28 @@
         }
       }
     },
+    "额头轻轻靠墙，空手慢慢转身。" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Forehead lightly on a wall, turn slowly without a club."
+          }
+        }
+      }
+    },
+    "额头靠墙" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Forehead on the wall"
+          }
+        }
+      }
+    },
     "髋部移动更多" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2815,6 +3497,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "less hip sway"
+          }
+        }
+      }
+    },
+    "麦克罗伊" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "McIlroy"
+          }
+        }
+      }
+    },
+    "麦克罗伊 · 木杆" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "McIlroy · driver"
           }
         }
       }

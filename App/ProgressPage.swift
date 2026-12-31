@@ -66,6 +66,8 @@ struct ProgressPage: View {
     @State private var club: Club?
     @State private var day: String?
     @State private var comparing: Pair?
+    @State private var histories: [ClubHistory]?
+    @State private var training = false
 
     private struct Pair: Identifiable {
         let left: Filmed, right: Filmed
@@ -74,6 +76,7 @@ struct ProgressPage: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
+            if let histories { training(histories) }
             if let all, let progress = all.first(where: { $0.club == club }) ?? all.first {
                 clubs(all, chosen: progress.club)
                 page(progress)
@@ -82,11 +85,34 @@ struct ProgressPage: View {
                     .foregroundStyle(.secondary).padding(.horizontal, 4).padding(.top, 8)
             }
         }
-        .task(id: model.rounds) { all = await ClubProgress.load(model.rounds) }
+        .task(id: model.rounds) {
+            histories = await ClubHistory.load(model.rounds)
+            all = await ClubProgress.load(model.rounds)
+        }
+        .fullScreenCover(isPresented: $training) {
+            TrainPage(model: model, all: histories ?? [], club: club.map { .some($0) }).preferredColorScheme(.dark)
+        }
         .fullScreenCover(item: $comparing) { pair in
             Compare(model: model, round: pair.left.round, left: pair.left.swing.id, right: pair.right.swing.id, across: [pair.left, pair.right])
                 .background(ink).preferredColorScheme(.dark)
         }
+    }
+
+    /// The way to what to work on, showing the first drill.
+    private func training(_ histories: [ClubHistory]) -> some View {
+        let first = (histories.first { $0.club == club } ?? histories.first)?.plan.first?.drill
+        return Button { training = true } label: {
+            HStack(spacing: 14) {
+                Image((first ?? Drill.basics[0]).picture).resizable().scaledToFill().frame(width: 96, height: 84).clipped()
+                    .scaleEffect(x: model.leftHanded ? -1 : 1).accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(tr("练什么")).font(.subheadline.weight(.semibold)).foregroundStyle(lime)
+                    Text(first?.title ?? tr("先练谁都用得上的")).font(.title3.weight(.heavy)).lineLimit(2).minimumScaleFactor(0.8)
+                }.multilineTextAlignment(.leading)
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right").foregroundStyle(.secondary).padding(.trailing, 18)
+            }.background(Color.quiet).clipShape(RoundedRectangle(cornerRadius: 26)).contentShape(Rectangle())
+        }.buttonStyle(.plain)
     }
 
     private func clubs(_ all: [ClubProgress], chosen: Club) -> some View {

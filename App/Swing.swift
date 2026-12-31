@@ -79,7 +79,7 @@ struct Swing: Identifiable, Codable {
     private(set) var flaws: [Flaw]?
     /// A favourite, whatever became of the ball. Missing in practices from before there were any.
     var liked: Bool?
-    let motion: SwingMotion?
+    private(set) var motion: SwingMotion?
 
     init(impact: Double?, start: Double, end: Double, state: SwingState, clues: [String],
          called: ShotKind? = nil, motion: SwingMotion? = nil) {
@@ -110,6 +110,9 @@ struct Swing: Identifiable, Codable {
     mutating func toggle(_ flaw: Flaw) {
         flaws = Flaw.allCases.filter { has($0) != ($0 == flaw) }
     }
+
+    /// The reference is cut from a video that somebody slowed down.
+    mutating func forgetTimes() { motion?.forgetTimes() }
 
     func covers(_ time: Double) -> Bool { start <= time && time <= end }
 

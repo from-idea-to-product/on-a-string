@@ -7,6 +7,7 @@ let tests = URL(fileURLWithPath: CommandLine.arguments[1])
 let options = Set(CommandLine.arguments.dropFirst(2))
 let recording = options.contains("record")
 let validating = options.contains("validate")
+checkContrast()
 let blender = URL(fileURLWithPath: ProcessInfo.processInfo.environment["RANGELAB"] ?? tests.path + "/../../RangeLab")
 
 /// Tuning sets show every mistake. Validation sets only show totals: whoever looks at single mistakes starts tuning to them.

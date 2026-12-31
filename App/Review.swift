@@ -6,6 +6,7 @@ enum Stop: Hashable {
     case shot(UUID)
     case original
     case compare(left: UUID, right: UUID, lesson: Metric? = nil)
+    case reference(UUID)
 }
 
 private enum Filter: Hashable {
@@ -35,6 +36,10 @@ struct Review: View {
                         case .original: Original(model: model, round: round, path: $path)
                         case .compare(let left, let right, let lesson):
                             Compare(model: model, round: round, left: left, right: right, lesson: lesson)
+                        case .reference(let id):
+                            if let swing = model.swings.first(where: { $0.id == id }) {
+                                ReferencePage(model: model, shot: Filmed(round: round, swing: swing, part: model.focus.body))
+                            }
                         }
                     }
                     .background(ink).toolbar(.hidden, for: .navigationBar)

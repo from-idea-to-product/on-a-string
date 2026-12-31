@@ -28,6 +28,8 @@ Screenshots are from the iOS simulator with an animated demo golfer and sample n
 - **What sets your misses apart:** each practice opens with the clearest difference between your good shots and your misses.
 - **One club at a time:** pick the club before you start, or fix it afterwards. Shots are only compared with others hit with the same club.
 - **Progress:** for each club, your first day next to your latest, how many shots were good, and whether the change is more than luck.
+- **What to work on:** the app reads the habit that sets your misses apart and gives you one drill for it, with a short public lesson. New here? Start with three drills that suit everyone.
+- **Reference swing:** put any shot next to a pro on YouTube, your own best, or a video from your photo library, even one in slow motion.
 - **What your feeling looks like:** pick a tag, such as rough, to see those shots and how they differ from the rest.
 - **Side-by-side compare:** two shots, even from different days, lined up at impact with the numbers next to each other.
 - **Motion:** a skeleton at address, top, impact, and finish, plus tempo, head movement, and body angles.
@@ -47,7 +49,7 @@ In English or Chinese.
 3. **Learn:** the clearest shots of the day tune the app, which then checks the unsure ones and long gaps again.
 4. **Cut:** each clip runs from about 1 second before the takeaway to 1 second after the finish. After a good shot it runs on for as long as you stand and watch the ball.
 
-Everything runs on the phone, with no account and no upload. Sound is kept with the video, and every export can leave it out.
+Everything runs on the phone, with no account and no upload. Only the pro swings and lessons need the internet: they play from YouTube when you open them. Sound is kept with the video, and every export can leave it out.
 
 ## Install
 

@@ -64,7 +64,7 @@ struct KeyPose: Codable, Identifiable {
 /// Measurements of one swing from a single camera. They describe the picture and do not grade it.
 struct SwingMotion: Codable {
     let phases: SwingPhases
-    let values: [Metric: Double]
+    private(set) var values: [Metric: Double]
     let keyPoses: [KeyPose]
 
     init(_ look: SwingLook, phases: SwingPhases, impact: Double, setup: PracticeSetup) {
@@ -99,6 +99,11 @@ struct SwingMotion: Codable {
             if let from = Self.lean(address), let to = Self.lean(hit) { values[.spineChange] = to - from }
         }
         self.values = values
+    }
+
+    /// For a video in slow motion, where the body still tells something but the clock does not.
+    mutating func forgetTimes() {
+        for metric in [Metric.backswing, .downswing, .tempo] { values[metric] = nil }
     }
 
     func closestPose(to time: Double) -> Double {
@@ -172,6 +177,30 @@ enum MotionReview {
             guard let usual = first.motion?.values[metric], let value = second.motion?.values[metric] else { return nil }
             return MotionNote(metric: metric, value: value, usual: usual)
         }.sorted { $0.weight > $1.weight }
+    }
+
+    /// How misses differ from good shots over several practices, the clearest first. Every shot is held against its own
+    /// practice, so that another day or another place of the phone does not pass for a difference between the two.
+    static func contrast(over practices: [[Swing]]) -> [MotionNote] {
+        Metric.allCases.compactMap { metric in
+            var all: [Double] = [], good: [Double] = [], miss: [Double] = []
+            for swings in practices {
+                let values = swings.compactMap { $0.motion?.values[metric] }
+                guard let middle = values.median else { continue }
+                all += values
+                for swing in swings {
+                    guard let value = swing.motion?.values[metric] else { continue }
+                    if swing.kind == .good { good.append(value - middle) }
+                    if swing.kind == .miss { miss.append(value - middle) }
+                }
+            }
+            guard min(good.count, miss.count) >= enough, let middle = all.median, let usual = good.median, let other = miss.median
+            else { return nil }
+            // A few odd shots can move a median. Most misses have to lie on the same side of the good shots.
+            let beyond = miss.map { value in good.filter { other > usual ? value > $0 : value < $0 }.count }.reduce(0, +)
+            guard Double(beyond) >= 0.65 * Double(good.count * miss.count) else { return nil }
+            return MotionNote(metric: metric, value: middle + other, usual: middle + usual)
+        }.filter(\.stands).sorted { $0.weight > $1.weight }
     }
 
     /// How some shots differ from the rest, the clearest first. `value` is theirs, `usual` that of the rest.

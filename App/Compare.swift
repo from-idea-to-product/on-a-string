@@ -7,6 +7,10 @@ struct Filmed {
     let swing: Swing
     /// Where the golfer stands in that practice.
     let part: CGRect
+    /// What to call it, when the day alone does not say enough.
+    var name: String?
+
+    func named(_ name: String) -> Filmed { Filmed(round: round, swing: swing, part: part, name: name) }
 }
 
 /// Two shots side by side, lined up at impact and moved by the same finger.
@@ -19,6 +23,8 @@ struct Compare: View {
     @State var lesson: Metric?
     /// The two shots, when they are from different practices and cannot be changed or exported together.
     var across: [Filmed] = []
+    /// Set inside a page that has its own header.
+    var embedded = false
     @Environment(\.dismiss) private var dismiss
     @StateObject private var leftClip = ClipPlayer()
     @StateObject private var rightClip = ClipPlayer()
@@ -49,8 +55,8 @@ struct Compare: View {
                 .stepsFrames(from: offset(a), frame: leftClip.frame) { show($0, a, b) }
                 .onTapGesture { toggle(a, b) }
                 .clipShape(UnevenRoundedRectangle(bottomLeadingRadius: 28, bottomTrailingRadius: 28))
-                .ignoresSafeArea(edges: .top)
-                .overlay(alignment: .top) { header(a, b).padding(.horizontal, 16) }
+                .ignoresSafeArea(edges: embedded ? [] : .top)
+                .overlay(alignment: .top) { if !embedded { header(a, b).padding(.horizontal, 16) } }
                 .overlay(alignment: .bottom) { labels(a, b).padding(16) }
                 controls(a, b).padding(.horizontal, 16)
                 if !warning.isEmpty { Text(warning).foregroundStyle(amber) }
@@ -88,7 +94,7 @@ struct Compare: View {
     }
 
     private func name(_ swing: Swing) -> String {
-        if let shot = across.first(where: { $0.swing.id == swing.id }) { return shot.round.shortDay }
+        if let shot = across.first(where: { $0.swing.id == swing.id }) { return shot.name ?? shot.round.shortDay }
         let number = model.number(of: swing)
         return swing.kind.map { "\($0.title) \(number)" } ?? tr("第 \(number) 杆")
     }

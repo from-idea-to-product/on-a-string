@@ -175,12 +175,33 @@ extension Round {
         try FileManager.default.moveItem(at: old.folder, to: Round(began: made ?? Date()).folder)
     }
 
-    private static func prepareLibrary() throws {
-        try FileManager.default.createDirectory(at: library, withIntermediateDirectories: true)
-        var url = library
+    private static func prepareLibrary() throws { try prepare(library) }
+
+    private static func prepare(_ folder: URL) throws {
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        var url = folder
         var flags = URLResourceValues()
         flags.isExcludedFromBackup = true
         try url.setResourceValues(flags)
+    }
+
+    private static let references = support.appendingPathComponent("References", isDirectory: true)
+
+    /// Holds the imported swing that shots with this club from this place are compared with.
+    static func reference(for club: Club?, _ setup: PracticeSetup) -> Round {
+        let name = [club?.rawValue ?? "-", setup.side.rawValue, setup.leftHanded ? "L" : "R"].joined(separator: " ")
+        return Round(folder: references.appendingPathComponent(name, isDirectory: true))
+    }
+
+    static func trial() -> Round {
+        Round(folder: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true))
+    }
+
+    /// Takes over everything the other one holds.
+    func replace(with other: Round) throws {
+        try Self.prepare(Self.references)
+        try delete()
+        try FileManager.default.moveItem(at: other.folder, to: folder)
     }
 
     static func availableCapacity() throws -> Int? {
