@@ -20,8 +20,8 @@ Screenshots are from the iOS simulator with an animated demo golfer and sample n
 - **Automatic cutting:** every shot becomes its own clip, and practice swings are left out. If the app is unsure, it asks **Your shot?**
 
 **Rate**
-- **One tap:** good or miss, and the next unrated shot comes up by itself. Swipe, use the big arrows, or tap a number to move around.
-- **Good, but…:** a shot can feel good and still be rough, short, or off line. Add any of the three after your verdict, or ignore them and carry on.
+- **At your own pace:** swipe or use the big arrows. Nothing counts down, and nothing has to be tapped.
+- **Say what you felt:** rough, short, or off line, with or without calling the shot good or a miss. A good shot can still have been a bit short.
 - **You, up close:** every picture is cropped to the golfer, so small differences are easy to see.
 
 **Learn**

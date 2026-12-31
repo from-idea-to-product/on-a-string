@@ -16,10 +16,11 @@ struct ClubDay: Identifiable {
         return clear.last { $0.swing.kind == .good } ?? clear.last
     }
 
-    /// Out of ten rated shots. Nil on days when no flaw was noted at all.
+    /// Out of ten shots the golfer said something about. Nil on days when no flaw was noted at all.
     func tenths(_ flaw: Flaw) -> Int? {
-        guard rated.contains(where: { $0.flaws?.isEmpty == false }) else { return nil }
-        return Int((Double(rated.filter { $0.has(flaw) }.count) / Double(rated.count) * 10).rounded())
+        let answered = shots.map(\.swing).filter(\.isAnswered)
+        guard answered.contains(where: { $0.flaws?.isEmpty == false }) else { return nil }
+        return Int((Double(answered.filter { $0.has(flaw) }.count) / Double(answered.count) * 10).rounded())
     }
 
     func usual(_ metric: Metric) -> Double? { MotionReview.usual(shots.map(\.swing), metric) }

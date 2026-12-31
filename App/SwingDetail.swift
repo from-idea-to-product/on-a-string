@@ -13,14 +13,8 @@ struct SwingDetail: View {
     @State private var showNumbers = false
     @State private var confirmRemove = false
     @State private var warning = ""
-    @State private var moving: Task<Void, Never>?
-    /// True right after a verdict, when the golfer may add what was off.
-    @State private var asking = false
     @State private var choosingClub = false
     @State private var onward = true
-    /// How much of the time to do so is left. Nil when there is no hurry.
-    @State private var left: Double?
-    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
 
     /// What the lower part of the screen is used for, other than rating.
     private enum Mode { case motion, trim }
@@ -33,7 +27,6 @@ struct SwingDetail: View {
             VStack(spacing: 10) {
                 ClipStage(clip: clip, skeleton: motion?.pose(at: clip.time, within: clip.frame), part: model.focus.stage,
                           flick: mode == nil ? { move($0) } : nil) {
-                    stay()
                     if clip.playing { clip.pause() } else { clip.play(in: kept) }
                 }
                 .clipShape(UnevenRoundedRectangle(bottomLeadingRadius: 28, bottomTrailingRadius: 28))
@@ -55,24 +48,17 @@ struct SwingDetail: View {
                     } else if mode == .trim {
                         trimPanel(swing)
                     } else {
-                        Group {
-                            if asking, let kind = swing.kind {
-                                flaws(swing, kind)
-                            } else {
-                                ShotStrip(swings: model.kept, chosen: id) { go(to: $0) }
-                            }
-                        }.frame(minHeight: model.kept.count > ShotStrip.across ? 113 : 96, alignment: .top)
+                        flaws(swing)
                         verdict(swing)
                     }
                 }
-                .frame(minHeight: model.kept.count > ShotStrip.across ? 169 : 152, alignment: .top)
+                .frame(minHeight: 134, alignment: .top)
                 .padding(.horizontal, 16)
             }
             .padding(.bottom, 4)
             .task { await load() }
             .onChange(of: id) { present() }
             .onDisappear {
-                stay()
                 clip.pause()
             }
             .sensoryFeedback(.selection, trigger: id)
@@ -92,8 +78,6 @@ struct SwingDetail: View {
     }
 
     private func go(to next: UUID) {
-        stay()
-        asking = false
         choosingClub = false
         id = next
     }
@@ -114,11 +98,10 @@ struct SwingDetail: View {
                 Button { dismiss() } label: { Image(systemName: "chevron.left") }.accessibilityLabel(tr("返回"))
                 Spacer()
                 SteadyMenu(key: "\(id) \(swing.state) \(model.exporting) \(clip.hasSound)") {
-                    // Opening the menu must not let the next shot slip under it.
-                    Button(tr("分享这一杆"), systemImage: "square.and.arrow.up", action: share).onAppear(perform: stay)
+                    Button(tr("分享这一杆"), systemImage: "square.and.arrow.up", action: share)
                     if clip.hasSound { SoundToggle() }
                     if swing.state == .kept {
-                        Button(tr("不是我打的"), systemImage: "trash", role: .destructive) { stay(); confirmRemove = true }
+                        Button(tr("不是我打的"), systemImage: "trash", role: .destructive) { confirmRemove = true }
                     }
                 } label: {
                     if model.exporting { ProgressView() } else { Image(systemName: "ellipsis") }
@@ -133,12 +116,11 @@ struct SwingDetail: View {
                 Text(tr("待确认")).modifier(Title())
             } else {
                 Button {
-                    stay()
                     onward = true
                     choosingClub.toggle()
                 } label: {
                     HStack(spacing: 7) {
-                        Text(tr("第 \(model.number(of: swing)) 杆")) + Text(verbatim: swing.club.map { " · " + $0.title } ?? " / \(model.kept.count)")
+                        Text([tr("第 \(model.number(of: swing))/\(model.kept.count) 杆"), swing.club?.title].compactMap { $0 }.joined(separator: " · "))
                         Image(systemName: "chevron.down").font(.footnote.weight(.heavy)).rotationEffect(.degrees(choosingClub ? 180 : 0))
                     }.lineLimit(1).modifier(Title())
                 }.buttonStyle(.plain).accessibilityHint(tr("换球杆"))
@@ -192,8 +174,6 @@ struct SwingDetail: View {
 
     private func choice(_ name: String, _ choice: Mode, opened: @escaping () -> Void) -> some View {
         Button(name) {
-            stay()
-            asking = false
             mode = mode == choice ? nil : choice
             if mode == choice { opened() }
         }.buttonStyle(Chip(on: mode == choice)).accessibilityAddTraits(mode == choice ? .isSelected : [])
@@ -242,7 +222,7 @@ struct SwingDetail: View {
     private func verdict(_ swing: Swing) -> some View {
         HStack(spacing: 10) {
             ForEach(ShotKind.allCases, id: \.self) { kind in
-                Button { rate(kind) } label: {
+                Button { save { $0.kind = $0.kind == kind ? nil : kind } } label: {
                     HStack(spacing: 8) {
                         Image(systemName: kind == .good ? "checkmark" : "xmark").fontWeight(.heavy).accessibilityHidden(true)
                         Text(kind.title)
@@ -255,28 +235,22 @@ struct SwingDetail: View {
         }
     }
 
-    private func flaws(_ swing: Swing, _ kind: ShotKind) -> some View {
+    private func flaws(_ swing: Swing) -> some View {
         VStack(spacing: 10) {
             HStack(alignment: .firstTextBaseline) {
-                Text(kind == .good ? tr("好球，还差一点什么？") : tr("坏球，差在哪？")).font(.headline)
+                Text(swing.kind == .good ? tr("好球，还差一点什么？") : swing.kind == .miss ? tr("坏球，差在哪？") : tr("这一杆，差一点什么？"))
+                    .font(.headline)
                 Spacer()
                 Text(tr("不点也行")).font(.footnote).foregroundStyle(.secondary)
             }
             HStack(spacing: 8) {
                 ForEach(Flaw.allCases, id: \.self) { flaw in
-                    Button(flaw.title) {
-                        save { $0.toggle(flaw) }
-                        moveOn(after: 1.6)
-                    }
-                    .buttonStyle(Chip(on: swing.has(flaw), tint: .white))
-                    .accessibilityAddTraits(swing.has(flaw) ? .isSelected : [])
+                    Button(flaw.title) { save { $0.toggle(flaw) } }
+                        .buttonStyle(Chip(on: swing.has(flaw), tint: .white))
+                        .accessibilityAddTraits(swing.has(flaw) ? .isSelected : [])
                 }
                 Spacer(minLength: 0)
             }
-            Capsule().fill(Color.quiet).frame(height: 3)
-                .overlay { if let left { Capsule().fill(.secondary).scaleEffect(x: left, anchor: .leading) } }
-                .clipShape(Capsule())
-                .accessibilityHidden(true)
         }
     }
 
@@ -296,42 +270,8 @@ struct SwingDetail: View {
         if let next = model.next(after: swing) { go(to: next.id) } else { dismiss() }
     }
 
-    /// The first tap rates, the second opens the flaws again, and one more takes the verdict back.
-    private func rate(_ kind: ShotKind) {
-        if swing?.kind != kind {
-            save { $0.kind = kind }
-            asking = true
-            moveOn(after: 2)
-        } else if asking {
-            stay()
-            asking = false
-            save { $0.kind = nil }
-        } else {
-            asking = true
-        }
-    }
-
-    /// Goes to the next shot without a verdict, unless the golfer does something else before the time is up.
-    private func moveOn(after seconds: Double) {
-        stay()
-        guard !voiceOver else { return }
-        left = 1
-        withAnimation(.linear(duration: seconds)) { left = 0 }
-        moving = Task {
-            try? await Task.sleep(for: .seconds(seconds))
-            guard !Task.isCancelled else { return }
-            if let next = model.next(after: swing) { go(to: next.id) } else { asking = false }
-        }
-    }
-
-    private func stay() {
-        moving?.cancel()
-        left = nil
-    }
-
     private func share() {
         guard let swing else { return }
-        stay()
         clip.pause()
         Task { await model.export([swing], speed: clip.speed) }
     }
@@ -401,52 +341,6 @@ private struct Arrow: ButtonStyle {
             .frame(width: 64, height: 64).background(ink.opacity(0.5), in: Circle())
             .overlay { Circle().strokeBorder(.white.opacity(0.35), lineWidth: 1) }
             .opacity(enabled ? (configuration.isPressed ? 0.7 : 1) : 0.3)
-    }
-}
-
-/// Every shot by number, coloured by its verdict.
-private struct ShotStrip: View {
-    static let across = 11
-    let swings: [Swing]
-    let chosen: UUID
-    let choose: (UUID) -> Void
-
-    var body: some View {
-        VStack(spacing: 8) {
-            HStack {
-                let said = swings.first { $0.id == chosen }?.flaws ?? []
-                Text(said.isEmpty ? tr("左右滑换一杆") : said.map(\.title).joined(separator: " · ")).lineLimit(1)
-                Spacer()
-                let left = swings.filter { $0.kind == nil }.count
-                Text(left == 0 ? tr("都分好了") : tr("还有 \(left) 杆没分"))
-            }.font(.footnote).foregroundStyle(.secondary)
-            ScrollViewReader { reader in
-                ScrollView {
-                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 5), count: Self.across), spacing: 5) {
-                        ForEach(Array(swings.enumerated()), id: \.element.id) { index, swing in
-                            Button { choose(swing.id) } label: { number(index + 1, swing) }.buttonStyle(.plain)
-                        }
-                    }.padding(3)
-                }
-                .scrollBounceBehavior(.basedOnSize).scrollIndicators(.hidden)
-                .frame(height: swings.count > Self.across ? 85 : 45).padding(.horizontal, -3)
-                .onAppear { reader.scrollTo(chosen) }
-                .onChange(of: chosen) { withAnimation { reader.scrollTo(chosen) } }
-            }
-        }
-    }
-
-    private func number(_ number: Int, _ swing: Swing) -> some View {
-        Text("\(number)").font(.system(size: 15, weight: .bold)).monospacedDigit()
-            .foregroundStyle(swing.kind == nil ? .white : ink)
-            .frame(maxWidth: .infinity, minHeight: 37)
-            .background(swing.kind?.tint ?? .quiet, in: RoundedRectangle(cornerRadius: 11))
-            .overlay(alignment: .bottom) {
-                if swing.flaws?.isEmpty == false { Circle().fill(ink).frame(width: 5, height: 5).padding(.bottom, 3) }
-            }
-            .overlay { if swing.id == chosen { RoundedRectangle(cornerRadius: 13).stroke(.white, lineWidth: 2.5).padding(-2) } }
-            .accessibilityLabel(tr("第 \(number) 杆，\(swing.kind?.title ?? tr("未标好坏"))"))
-            .accessibilityAddTraits(swing.id == chosen ? .isSelected : [])
     }
 }
 

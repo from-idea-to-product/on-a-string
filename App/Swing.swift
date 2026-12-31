@@ -72,9 +72,7 @@ struct Swing: Identifiable, Codable {
     let clues: [String]
     /// The verdict spoken or tapped on the range. It never changes, `kind` can.
     var called: ShotKind?
-    var kind: ShotKind? {
-        didSet { if kind != oldValue { flaws = nil } }
-    }
+    var kind: ShotKind?
     /// Nil when the golfer never said.
     var club: Club?
     /// In the order of `Flaw`. Missing in practices from before there were any.
@@ -97,6 +95,9 @@ struct Swing: Identifiable, Codable {
     }
 
     var moment: Double { impact ?? end }
+
+    /// The golfer said something about it, a verdict or only a flaw.
+    var isAnswered: Bool { kind != nil || flaws?.isEmpty == false }
 
     func has(_ flaw: Flaw) -> Bool { flaws?.contains(flaw) == true }
 

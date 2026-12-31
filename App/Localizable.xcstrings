@@ -1246,17 +1246,6 @@
         }
       }
     },
-    "左右滑换一杆" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Swipe for another shot"
-          }
-        }
-      }
-    },
     "左手" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2005,6 +1994,17 @@
         }
       }
     },
+    "没判" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No call"
+          }
+        }
+      }
+    },
     "没变" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2342,6 +2342,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Shot %1$lld, %2$@"
+          }
+        }
+      }
+    },
+    "第 %lld/%lld 杆" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shot %1$lld/%2$lld"
           }
         }
       }
@@ -2687,13 +2698,13 @@
         }
       }
     },
-    "还有 %lld 杆没分" : {
+    "这一杆，差一点什么？" : {
       "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld unrated"
+            "value" : "Anything off?"
           }
         }
       }
@@ -2727,17 +2738,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Club"
-          }
-        }
-      }
-    },
-    "都分好了" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "All rated"
           }
         }
       }

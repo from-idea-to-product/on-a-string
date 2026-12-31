@@ -9,7 +9,8 @@ enum Stop: Hashable {
 }
 
 private enum Filter: Hashable {
-    case all, unrated, kind(ShotKind), flaw(ShotKind, Flaw)
+    /// Without a kind it means the shots that only have a flaw.
+    case all, unrated, kind(ShotKind?), flaw(ShotKind?, Flaw)
 
     var isKind: Bool { if case .kind = self { true } else { false } }
     var flaw: Flaw? { if case .flaw(_, let flaw) = self { flaw } else { nil } }
@@ -57,8 +58,8 @@ struct Review: View {
     private func swings(_ filter: Filter) -> [Swing] {
         switch filter {
         case .all: return model.pending + kept
-        case .unrated: return kept.filter { $0.kind == nil }
-        case .kind(let kind): return kept.filter { $0.kind == kind }
+        case .unrated: return kept.filter { !$0.isAnswered }
+        case .kind(let kind): return kept.filter { $0.kind == kind && $0.isAnswered }
         case .flaw(let kind, let flaw): return kept.filter { $0.kind == kind && $0.has(flaw) }
         }
     }
@@ -131,9 +132,9 @@ struct Review: View {
     /// Good shots and misses with what was off in each. Tapping the chosen one again shows everything.
     private var flawFilters: some View {
         VStack(spacing: 10) {
-            ForEach(ShotKind.allCases, id: \.self) { kind in
+            ForEach([.good, .miss, nil].filter { $0 != nil || !swings(.kind(nil)).isEmpty }, id: \.self) { (kind: ShotKind?) in
                 HStack(spacing: 6) {
-                    choice("\(kind.title) \(swings(.kind(kind)).count)", .kind(kind), plain: kind.tint)
+                    choice("\(kind?.title ?? tr("没判")) \(swings(.kind(kind)).count)", .kind(kind), plain: kind?.tint ?? .white.opacity(0.7))
                     ForEach(Flaw.allCases, id: \.self) { flaw in
                         choice("\(flaw.title) \(swings(.flaw(kind, flaw)).count)", .flaw(kind, flaw), plain: .quiet)
                     }

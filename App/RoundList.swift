@@ -102,6 +102,7 @@ struct RoundList: View {
 private struct RoundDigest {
     /// Nil until the practice has been analysed.
     var kinds: [ShotKind?]?
+    var unanswered = 0
     var cover = 1.0
     var part = Focus().body
 }
@@ -111,7 +112,7 @@ private extension Round {
         guard let swings = try? loadSwings() else { return RoundDigest() }
         let kept = swings.filter { $0.state == .kept }, clear = kept.filter { $0.motion != nil }
         let best = clear.last { $0.kind == .good } ?? clear.last ?? kept.last
-        return RoundDigest(kinds: kept.map(\.kind), cover: best.map { $0.motion?.phases.finish ?? $0.moment } ?? 1,
+        return RoundDigest(kinds: kept.map(\.kind), unanswered: kept.filter { !$0.isAnswered }.count, cover: best.map { $0.motion?.phases.finish ?? $0.moment } ?? 1,
                            part: Focus(swings).body)
     }
 }
@@ -124,7 +125,7 @@ private struct LatestCard: View {
     let rate: () -> Void
 
     var body: some View {
-        let left = digest?.kinds?.filter { $0 == nil }.count ?? 0
+        let left = digest?.unanswered ?? 0
         VStack(spacing: 0) {
             Button(action: open) {
                 VStack(spacing: 0) {

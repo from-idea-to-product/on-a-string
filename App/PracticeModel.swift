@@ -275,7 +275,7 @@ struct Contrast {
 
     var kept: [Swing] { swings.filter { $0.state == .kept } }
     var pending: [Swing] { swings.filter { $0.state == .pending } }
-    var unrated: [Swing] { kept.filter { $0.kind == nil } }
+    var unrated: [Swing] { kept.filter { !$0.isAnswered } }
 
     func number(of swing: Swing) -> Int { (kept.firstIndex { $0.id == swing.id } ?? 0) + 1 }
 
@@ -293,12 +293,11 @@ struct Contrast {
         return match.map { swing.kind == .good ? (swing, $0) : ($0, swing) }
     }
 
-    /// The misses against the good shots, or the shots with one flaw against all others that were rated.
+    /// The misses against the good shots, or the shots with one flaw against all others the golfer said something about.
     /// Give it shots with one club, since each club swings differently.
     func contrast(_ flaw: Flaw? = nil, among shots: [Swing]) -> Contrast {
-        let rated = shots.filter { $0.kind != nil }
-        func odd(_ swing: Swing) -> Bool { flaw.map(swing.has) ?? (swing.kind == .miss) }
-        let some = rated.filter(odd), rest = rated.filter { !odd($0) }
+        let some = shots.filter { swing in flaw.map(swing.has) ?? (swing.kind == .miss) }
+        let rest = shots.filter { swing in flaw.map { swing.isAnswered && !swing.has($0) } ?? (swing.kind == .good) }
         let notes = MotionReview.contrast(some, with: rest)
         let nearby = some.last { $0.impact != nil }.flatMap { last in Self.nearest(rest, to: last).map { ($0, last) } }
         return Contrast(notes: notes, pair: notes.first(where: \.stands).flatMap { Self.pair(rest, some, showing: $0) } ?? nearby)
