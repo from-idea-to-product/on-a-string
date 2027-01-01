@@ -4,11 +4,11 @@ English | [简体中文](README.zh-CN.md)
 
 **Film a bucket of balls. Get your shots already cut.**
 
-An iPhone app for practicing golf on your own. Prop up the phone and hit. It finds each swing, cuts it from takeaway to finish, and lets you compare your misses with your own good shots.
+An iPhone app for practicing golf on your own. Prop up the phone and hit. It finds each swing, cuts it from takeaway to finish, shows what sets your misses apart from your good shots, and tells you what to work on.
 
-| All practices | One practice | One shot | Compare |
-|:---:|:---:|:---:|:---:|
-| <img src="docs/screenshots/en-list.png" width="200" alt="All practices"> | <img src="docs/screenshots/en-practice.png" width="200" alt="One practice"> | <img src="docs/screenshots/en-shot.png" width="200" alt="One shot"> | <img src="docs/screenshots/en-compare.png" width="200" alt="Compare"> |
+| All practices | One practice | One shot | Compare | What to work on |
+|:---:|:---:|:---:|:---:|:---:|
+| <img src="docs/screenshots/en-list.png" width="160" alt="All practices"> | <img src="docs/screenshots/en-practice.png" width="160" alt="One practice"> | <img src="docs/screenshots/en-shot.png" width="160" alt="One shot"> | <img src="docs/screenshots/en-compare.png" width="160" alt="Compare"> | <img src="docs/screenshots/en-train.png" width="160" alt="What to work on"> |
 
 Screenshots are from the iOS simulator with an animated demo golfer and sample numbers.
 
@@ -22,16 +22,16 @@ Screenshots are from the iOS simulator with an animated demo golfer and sample n
 **Rate**
 - **At your own pace:** swipe or use the big arrows. Nothing counts down, and nothing has to be tapped.
 - **Say what you felt:** love it, rough, short, or off line, with or without calling the shot good or a miss. A good shot can still have been a bit short.
-- **You, up close:** every picture is cropped to the golfer, so small differences are easy to see.
+- **You, up close:** wherever the phone stands, the app finds you in the picture and zooms in, with room for the club and the ball.
 
 **Learn**
 - **What sets your misses apart:** each practice opens with the clearest difference between your good shots and your misses.
 - **One club at a time:** pick the club before you start, or fix it afterwards. Shots are only compared with others hit with the same club.
 - **Progress:** for each club, your first day next to your latest, how many shots were good, and whether the change is more than luck.
 - **What to work on:** the app reads the habit that sets your misses apart and gives you one drill for it, with a short public lesson. New here? Start with three drills that suit everyone.
-- **Reference swing:** put any shot next to a pro on YouTube, your own best, or a video from your photo library, even one in slow motion.
 - **What your feeling looks like:** pick a tag, such as rough, to see those shots and how they differ from the rest.
-- **Side-by-side compare:** two shots, even from different days, lined up at impact with the numbers next to each other.
+- **Compare:** put any shot next to one of your own, even from another day. Both are lined up at impact and shown equally tall, with the numbers below.
+- **Reference swing:** on the same page, switch to a pro on YouTube or to a video from your photo library, even one in slow motion.
 - **Motion:** a skeleton at address, top, impact, and finish, plus tempo, head movement, and body angles.
 
 **Keep**
@@ -65,7 +65,7 @@ With a free Apple account, the app stops opening after 7 days. Press ⌘R again 
 
 ## Status
 
-v0.4 is a personal trial version. On eight real practices, all of one right-handed golfer filmed from behind at night, it kept all 102 shots by itself and no practice swing, and asked about 9 clips that were no shots. Without any sound it kept 101. Every answer was checked against the video, but the app was tuned on these same recordings, so expect less elsewhere: in simulated practices it had never seen, it did worse (see [Tests](Tests/README.md)).
+v0.4 is an early trial version. On eight real practices, all of one right-handed golfer filmed from behind at night, it kept all 102 shots by itself and no practice swing, and asked about 9 clips that were no shots. Without any sound it kept 101. Every answer was checked against the video, but the app was tuned on these same recordings, so expect less elsewhere: in simulated practices it had never seen, it did worse (see [Tests](Tests/README.md)).
 
 Motion data is an estimate from one camera, so compare it only with your own swings from the same angle. The app does not track ball flight.
 
