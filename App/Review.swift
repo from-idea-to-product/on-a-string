@@ -35,7 +35,7 @@ struct Review: View {
                         case .original: Original(model: model, round: round, path: $path)
                         case .compare(let id, let other, let lesson):
                             if let swing = model.swings.first(where: { $0.id == id }) {
-                                ComparePage(model: model, shot: Filmed(round: round, swing: swing, part: model.focus.body), against: other, lesson: lesson)
+                                ComparePage(model: model, shot: Filmed(round: round, swing: swing, focus: model.focus), against: other, lesson: lesson)
                             }
                         }
                     }

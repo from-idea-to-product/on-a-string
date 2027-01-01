@@ -43,7 +43,7 @@ fi
 build=$(mktemp -d)
 trap 'rm -rf "$build"' EXIT
 sources=()
-for name in Sound Pose Swing SwingAnalyzer FrameReader SwingFinder HandPath SwingMotion Practice Language BallTrack BallFinder; do
+for name in Sound Pose Swing SwingAnalyzer FrameReader SwingFinder HandPath SwingMotion Practice Language BallTrack BallFinder Focus; do
     sources+=("../App/$name.swift")
 done
 xcrun swiftc -O -swift-version 5 "${sources[@]}" ./*.swift -o "$build/e2e"

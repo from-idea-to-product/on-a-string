@@ -25,7 +25,7 @@ struct ClubHistory {
     var latest: Filmed? {
         practices.lazy.compactMap { practice in
             practice.swings.last { $0.motion != nil && $0.impact != nil }
-                .map { Filmed(round: practice.round, swing: $0, part: Focus(practice.swings).body) }
+                .map { Filmed(round: practice.round, swing: $0, focus: practice.round.focus(on: practice.swings)) }
         }.first
     }
 

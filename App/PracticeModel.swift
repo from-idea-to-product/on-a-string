@@ -221,7 +221,7 @@ struct Contrast {
 
     private func review(_ swings: [Swing], of round: Round) {
         self.swings = swings
-        focus = Focus(swings, ball: (try? round.loadSetup())?.ball)
+        focus = round.focus(on: swings)
         phase = .review
     }
 

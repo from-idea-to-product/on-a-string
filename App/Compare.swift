@@ -5,12 +5,19 @@ import SwiftUI
 struct Filmed {
     let round: Round
     let swing: Swing
-    /// Where the golfer stands in that practice.
-    let part: CGRect
+    /// Where the golfer stands in that shot.
+    let focus: Focus
     /// What to call it, when the day alone does not say enough.
     var name: String?
 
-    func named(_ name: String) -> Filmed { Filmed(round: round, swing: swing, part: part, name: name) }
+    init(round: Round, swing: Swing, focus: Focus, name: String? = nil) {
+        self.round = round
+        self.swing = swing
+        self.focus = focus.near(swing)
+        self.name = name
+    }
+
+    func named(_ name: String) -> Filmed { Filmed(round: round, swing: swing, focus: focus, name: name) }
 }
 
 /// Two shots side by side, lined up at impact and moved by the same finger.
@@ -43,7 +50,7 @@ struct Compare: View {
 
     private func side(_ id: UUID) -> Side? {
         let shot = (across + favourites).first { $0.swing.id == id }
-            ?? model.swings.first { $0.id == id }.map { Filmed(round: round, swing: $0, part: model.focus.body) }
+            ?? model.swings.first { $0.id == id }.map { Filmed(round: round, swing: $0, focus: model.focus) }
         return shot.flatMap { shot in shot.swing.impact.map { Side(swing: shot.swing, impact: $0, shot: shot) } }
     }
 
@@ -51,8 +58,8 @@ struct Compare: View {
         if let a = side(left), let b = side(right) {
             VStack(spacing: 18) {
                 HStack(spacing: 3) {
-                    picture(leftClip, a)
-                    picture(rightClip, b)
+                    picture(leftClip, a, beside: b)
+                    picture(rightClip, b, beside: a)
                 }
                 .stepsFrames(from: offset(a), frame: leftClip.frame) { show($0, a, b) }
                 .onTapGesture { toggle(a, b) }
@@ -103,8 +110,8 @@ struct Compare: View {
         return swing.kind.map { "\($0.title) \(number)" } ?? tr("第 \(number) 杆")
     }
 
-    private func picture(_ clip: ClipPlayer, _ side: Side) -> some View {
-        Closeup(part: side.shot.part) {
+    private func picture(_ clip: ClipPlayer, _ side: Side, beside other: Side) -> some View {
+        Closeup(part: side.shot.focus.pair, twins: (side.shot.focus, other.shot.focus)) {
             FilmedPose(player: clip.player, skeleton: showMotion ? side.swing.motion?.pose(at: clip.time, within: clip.frame) : nil, line: 2.5)
         }
         .contentShape(Rectangle())

@@ -47,9 +47,9 @@ struct ClubProgress {
         var shots: [Club: [Filmed]] = [:]
         for round in rounds.reversed() {
             guard let swings = try? round.loadSwings() else { continue }
-            let part = Focus(swings).body
+            let focus = round.focus(on: swings)
             for swing in swings where swing.state == .kept {
-                if let club = swing.club { shots[club, default: []].append(Filmed(round: round, swing: swing, part: part)) }
+                if let club = swing.club { shots[club, default: []].append(Filmed(round: round, swing: swing, focus: focus)) }
             }
         }
         return shots.map { club, shots in
@@ -165,7 +165,7 @@ struct ProgressPage: View {
     }
 
     private func picture(_ shot: Filmed, _ name: String) -> some View {
-        Still(movie: shot.round.movie, time: shot.swing.motion?.phases.top ?? shot.swing.moment, part: shot.part).frame(height: 160)
+        Still(movie: shot.round.movie, time: shot.swing.motion?.phases.top ?? shot.swing.moment, part: shot.focus.body).frame(height: 160)
             .overlay(alignment: .topLeading) {
                 Text(name).font(.footnote.weight(.heavy)).monospacedDigit()
                     .padding(.horizontal, 12).padding(.vertical, 5).background(ink.opacity(0.82), in: Capsule()).padding(10)

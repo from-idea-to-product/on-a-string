@@ -156,7 +156,7 @@ struct ComparePage: View {
     }
 
     private static func imported(_ round: Round) -> Filmed? {
-        (try? round.loadSwings())?.first.map { Filmed(round: round, swing: $0, part: Focus([$0]).body, name: tr("参考")) }
+        (try? round.loadSwings())?.first.map { Filmed(round: round, swing: $0, focus: Focus([$0]), name: tr("参考")) }
     }
 
     /// The latest favourites from other practices with the same club, filmed from the same place, or else the latest good shot.
@@ -166,8 +166,9 @@ struct ComparePage: View {
             let other = (try? round.loadSetup()) ?? PracticeSetup()
             guard other.side == setup.side, other.leftHanded == setup.leftHanded, let swings = try? round.loadSwings() else { continue }
             let fitting = swings.filter { $0.state == .kept && $0.club == shot.swing.club && $0.motion != nil && $0.impact != nil }
+            let focus = Focus(swings, ball: other.ball)
             func filmed(_ swing: Swing, _ name: String) -> Filmed {
-                Filmed(round: round, swing: swing, part: Focus(swings).body, name: "\(name) · \(round.shortDay)")
+                Filmed(round: round, swing: swing, focus: focus, name: "\(name) · \(round.shortDay)")
             }
             liked += fitting.filter(\.isLiked).reversed().map { filmed($0, tr("喜欢")) }
             if good == nil { good = fitting.last { $0.kind == .good }.map { filmed($0, ShotKind.good.title) } }
@@ -182,7 +183,7 @@ private struct LoopedShot: View {
     @StateObject private var clip = ClipPlayer()
 
     var body: some View {
-        Closeup(part: shot.part) { PlayerSurface(player: clip.player) }
+        Closeup(part: shot.focus.pair) { PlayerSurface(player: clip.player) }
             .contentShape(Rectangle())
             .accessibilityElement().accessibilityLabel(tr("你"))
             .task {
