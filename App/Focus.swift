@@ -12,9 +12,9 @@ struct Focus {
         guard let left = usual(\.minX), let right = usual(\.maxX), let top = usual(\.minY), let bottom = usual(\.maxY) else { return }
         let height = bottom - top, across = height * 16 / 9
         body = CGRect(x: left, y: top, width: right - left, height: height)
-        stage = body.insetBy(dx: -0.12 * across, dy: 0)
+        stage = body.insetBy(dx: -0.25 * across, dy: 0)
         if let ball { stage = stage.union(CGRect(x: ball.x - 0.05, y: ball.y, width: 0.1, height: 0)) }
-        stage = stage.grown(top: 0.3 * height, bottom: 0.28 * height)
+        stage = stage.grown(top: 0.58 * height, bottom: 0.34 * height)
         body = body.insetBy(dx: -0.1 * across, dy: 0).grown(top: 0.12 * height, bottom: 0.08 * height)
     }
 }
